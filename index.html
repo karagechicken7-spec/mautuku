@@ -108,8 +108,8 @@
     .no-data { grid-column: 1 / -1; padding: 28px 12px; color: var(--muted); font-size: 12px; line-height: 1.6; text-align: center; }
 
     .cart-panel { position: sticky; top: 18px; overflow: hidden; }
-    .active-orders-panel { position: sticky; top: 18px; display: flex; max-height: calc(100vh - 300px); flex-direction: column; }
-    .active-orders-panel .order-list { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+    .active-orders-panel { position: sticky; top: 18px; display: flex; min-height: calc(100vh - 360px); flex-direction: column; }
+    .active-orders-panel .order-list { overflow: visible; }
     .active-orders-panel .order-card { grid-template-columns: minmax(0, 1fr); align-items: start; }
     .active-orders-panel .order-card-right { width: 100%; min-width: 0; align-items: stretch; }
     .active-orders-panel .order-card-time { text-align: left; }
@@ -304,7 +304,7 @@
 
     @media (max-width: 1199px) {
       .cashier-grid { grid-template-columns: minmax(0, 1fr) 315px; }
-      .active-orders-panel { position: static; grid-column: 1 / -1; max-height: none; }
+      .active-orders-panel { position: static; grid-column: 1 / -1; min-height: 0; }
       .active-orders-panel .order-list { overflow-y: visible; }
     }
     @media (max-width: 1050px) {
@@ -329,7 +329,7 @@
       .main-nav { gap: 3px; padding: 4px; }
       .nav-button { min-width: 94px; gap: 6px; padding: 10px; font-size: 10px; }
       .cashier-grid { grid-template-columns: 1fr; }
-      .cart-panel, .active-orders-panel { position: static; grid-column: auto; max-height: none; }
+      .cart-panel, .active-orders-panel { position: static; grid-column: auto; min-height: 0; }
       .active-orders-panel .order-list { overflow-y: visible; }
       .page-grid { grid-template-columns: 1fr; }
       .kitchen-topping-card { align-items: flex-start; flex-direction: column; gap: 7px; padding: 10px; }
@@ -1789,6 +1789,8 @@ on conflict (id) do update set
     }
 
     async function completeKitchenOrder(orderId) {
+      const confirmed = window.confirm(`Tandai pesanan ${orderNumber(orderId)} sebagai selesai dari dapur? Pastikan semua Mac & Cheese pada pesanan ini sudah siap.`);
+      if (!confirmed) return;
       const query = new URLSearchParams({ id: `eq.${orderId}`, kitchen_status: "eq.pending", status: "neq.cancelled" });
       const rows = await supabaseRequest(`orders?${query.toString()}`, {
         method: "PATCH",
