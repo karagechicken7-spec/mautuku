@@ -24,14 +24,14 @@
 
     * { box-sizing: border-box; scrollbar-width: none; }
     *::-webkit-scrollbar { display: none; }
-    body { min-width: 320px; min-height: 100vh; margin: 0; color: var(--ink); background: var(--canvas); }
+    body { min-width: 320px; height: 100vh; height: 100dvh; margin: 0; overflow: hidden; color: var(--ink); background: var(--canvas); }
     button, input, select { font: inherit; }
     button { cursor: pointer; }
     button:disabled { cursor: not-allowed; opacity: .48; }
     [hidden] { display: none !important; }
-    .app-shell { max-width: 1540px; margin: 0 auto; padding: 22px 34px 38px; }
+    .app-shell { display: flex; width: 100%; max-width: 1540px; height: 100vh; height: 100dvh; flex-direction: column; overflow: hidden; margin: 0 auto; padding: 18px 34px 16px; }
 
-    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 20px; }
+    .topbar { display: flex; flex: 0 0 auto; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 15px; }
     .brand { display: flex; align-items: center; gap: 13px; }
     .brand-mark { display: grid; width: 52px; height: 52px; place-items: center; overflow: hidden; border-radius: 17px; background: var(--red); box-shadow: 0 8px 18px rgba(197, 62, 48, .2); }
     .brand-mark svg { width: 42px; height: 42px; }
@@ -43,7 +43,7 @@
     .db-status.loading { border-color: #efdfb7; background: #fffaf0; color: #886714; }
     .db-status.error { border-color: #f0d1cb; background: #fff5f2; color: #a63e32; }
 
-    .hero { position: relative; display: flex; min-height: 142px; align-items: center; justify-content: space-between; overflow: hidden; margin-bottom: 17px; padding: 25px 31px; border-radius: 23px; background: linear-gradient(112deg, #d9ef86 0%, #bde36c 49%, #328d61 49%, #176b48 100%); box-shadow: 0 14px 28px rgba(39, 114, 72, .14); }
+    .hero { position: relative; display: flex; flex: 0 0 auto; min-height: 126px; align-items: center; justify-content: space-between; overflow: hidden; margin-bottom: 14px; padding: 21px 28px; border-radius: 21px; background: linear-gradient(112deg, #d9ef86 0%, #bde36c 49%, #328d61 49%, #176b48 100%); box-shadow: 0 14px 28px rgba(39, 114, 72, .14); }
     .hero::after { position: absolute; top: -112px; right: 12%; width: 280px; height: 280px; border: 30px solid rgba(255,255,255,.16); border-radius: 50%; content: ""; }
     .hero-copy { position: relative; z-index: 1; }
     .hero-kicker { margin: 0 0 8px; color: #365b2d; font-size: 10px; font-weight: 850; letter-spacing: 1.4px; text-transform: uppercase; }
@@ -51,17 +51,20 @@
     .hero p:last-child { margin: 8px 0 0; color: #355a3b; font-size: 12px; }
     .hero-stamp { position: relative; z-index: 1; display: grid; width: 88px; height: 88px; flex: 0 0 88px; place-items: center; margin-right: 35px; border: 1px solid rgba(255,255,255,.48); border-radius: 50%; background: rgba(255,255,255,.17); color: #f5ffe7; font-size: 12px; font-weight: 900; letter-spacing: 1px; text-align: center; transform: rotate(8deg); }
 
-    .main-nav { display: flex; gap: 7px; overflow-x: auto; margin-bottom: 19px; padding: 6px; border: 1px solid var(--line); border-radius: 15px; background: #fff; box-shadow: 0 4px 12px rgba(48,34,24,.025); }
+    .main-nav { display: flex; flex: 0 0 auto; gap: 7px; overflow-x: auto; margin-bottom: 14px; padding: 6px; border: 1px solid var(--line); border-radius: 15px; background: #fff; box-shadow: 0 4px 12px rgba(48,34,24,.025); }
     .nav-button { display: flex; min-width: 118px; align-items: center; justify-content: center; gap: 9px; padding: 11px 16px; border: 0; border-radius: 11px; background: transparent; color: #756d66; font-size: 12px; font-weight: 800; transition: background .2s, color .2s, transform .2s; }
     .nav-button:hover { background: #fff4e3; color: var(--red-dark); }
     .nav-button.active { background: var(--red); color: #fff; box-shadow: 0 5px 12px rgba(197, 62, 48, .19); }
     .nav-icon { display: inline-flex; width: 17px; height: 17px; align-items: center; justify-content: center; }
     .nav-icon svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.8; }
-    .page-view { animation: page-in .24s ease both; }
+    main { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+    .page-view { min-height: 100%; animation: page-in .24s ease both; }
+    #pageKasir { display: flex; height: 100%; min-height: 100%; flex-direction: column; overflow: hidden; }
     @keyframes page-in { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
 
-    .cashier-grid { display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(240px, .8fr) minmax(270px, 1fr); align-items: start; gap: 17px; }
+    .cashier-grid { display: grid; height: 100%; min-height: 0; flex: 1 1 auto; grid-template-columns: minmax(0, 1.8fr) minmax(240px, .8fr) minmax(270px, 1fr); align-items: stretch; gap: 17px; }
     .panel { min-width: 0; border: 1px solid var(--line); border-radius: 18px; background: var(--paper); box-shadow: var(--shadow); }
+    .cashier-grid > .panel { display: flex; height: 100%; min-height: 0; flex-direction: column; overflow: hidden; }
     .panel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 15px; padding: 19px 20px 14px; }
     .panel-title { margin: 0; font-size: 16px; font-weight: 850; letter-spacing: -.4px; }
     .panel-description { margin: 5px 0 0; color: var(--muted); font-size: 11px; }
@@ -76,13 +79,14 @@
     .select-field { max-width: 185px; }
 
     .menu-sections { padding: 0 19px 20px; }
+    .menu-panel .menu-sections { min-height: 0; flex: 1 1 auto; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
     .menu-section + .menu-section { margin-top: 21px; }
     .section-heading { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; color: #55463d; font-size: 11px; font-weight: 900; letter-spacing: 1px; text-transform: uppercase; }
     .section-heading::after { height: 1px; flex: 1; background: var(--line); content: ""; }
     .section-label { color: var(--red-dark); font-size: 10px; font-weight: 750; letter-spacing: 0; text-transform: none; }
     .food-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-    .food-card { position: relative; display: flex; width: 100%; min-height: 210px; flex-direction: column; overflow: hidden; padding: 20px 17px 17px; border: 1px solid rgba(255,255,255,.38); border-radius: 17px; background: var(--card-bg); color: var(--card-text); text-align: left; transition: transform .18s, box-shadow .18s, filter .18s; }
-    .food-card::before { position: absolute; top: 0; right: 0; left: 0; height: 6px; background: var(--card-accent); content: ""; }
+    .food-card { position: relative; display: flex; width: 100%; min-height: 164px; flex-direction: column; overflow: hidden; padding: 12px 13px; border: 1px solid rgba(255,255,255,.38); border-radius: 14px; background: var(--card-bg); color: var(--card-text); text-align: left; transition: transform .18s, box-shadow .18s, filter .18s; }
+    .food-card::before { position: absolute; top: 0; right: 0; left: 0; height: 4px; background: var(--card-accent); content: ""; }
     .food-card:hover { filter: brightness(1.06); box-shadow: 0 13px 24px rgba(27,50,35,.18); transform: translateY(-3px); }
     .food-card:active { transform: translateY(0) scale(.985); }
     .food-card:focus-visible { outline: 3px solid var(--card-accent); outline-offset: 3px; }
@@ -92,13 +96,13 @@
     .food-card--squash { --card-bg: #eea52f; --card-text: #30240e; --card-secondary: #514018; --card-accent: #fff0ad; }
     .food-card--coffee { --card-bg: #49372d; --card-text: #fff8ed; --card-secondary: #f0dfd0; --card-accent: #d9ef86; }
     .food-card--other { --card-bg: #347b84; --card-text: #fff; --card-secondary: #e7f5f4; --card-accent: #d9ef86; }
-    .food-emoji { display: grid; width: 48px; height: 48px; place-items: center; border: 1px solid rgba(255,255,255,.3); border-radius: 15px; background: rgba(255,255,255,.16); font-size: 29px; transition: transform .2s; }
+    .food-emoji { display: grid; width: 34px; height: 34px; place-items: center; border: 1px solid rgba(255,255,255,.3); border-radius: 11px; background: rgba(255,255,255,.16); font-size: 20px; transition: transform .2s; }
     .food-card:hover .food-emoji { transform: rotate(-8deg) scale(1.08); }
-    .food-card h4 { min-height: 46px; margin: 12px 0 5px; color: var(--card-text); font-size: 18px; font-weight: 900; letter-spacing: -.25px; line-height: 1.25; }
-    .food-card p { min-height: 26px; margin: 0; color: var(--card-secondary); font-size: 11px; line-height: 1.45; }
-    .food-card-bottom { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: auto; padding-top: 12px; }
-    .food-price { padding: 7px 10px; border: 1px solid rgba(255,255,255,.24); border-radius: 999px; background: rgba(255,255,255,.16); color: var(--card-text); font-size: 14px; font-weight: 950; white-space: nowrap; }
-    .food-card-hint { color: var(--card-secondary); font-size: 9px; font-weight: 800; text-align: right; }
+    .food-card h4 { min-height: 36px; margin: 8px 0 3px; color: var(--card-text); font-size: 15px; font-weight: 900; letter-spacing: -.2px; line-height: 1.2; }
+    .food-card p { min-height: 25px; margin: 0; color: var(--card-secondary); font-size: 10px; line-height: 1.35; }
+    .food-card-bottom { display: flex; align-items: center; justify-content: space-between; gap: 7px; margin-top: auto; padding-top: 8px; }
+    .food-price { padding: 5px 8px; border: 1px solid rgba(255,255,255,.24); border-radius: 999px; background: rgba(255,255,255,.16); color: var(--card-text); font-size: 12px; font-weight: 950; white-space: nowrap; }
+    .food-card-hint { color: var(--card-secondary); font-size: 8px; font-weight: 800; text-align: right; }
     .mentai-picker { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; }
     .size-button { display: flex; min-height: 88px; flex-direction: column; align-items: flex-start; justify-content: center; padding: 13px; border: 1px solid #f0e4d3; border-radius: 15px; background: linear-gradient(140deg, #fff4d0, #fff 75%); color: var(--ink); text-align: left; transition: border-color .18s, transform .18s, box-shadow .18s; }
     .size-button:hover { border-color: #e58b60; box-shadow: 0 7px 17px rgba(160,77,52,.1); transform: translateY(-2px); }
@@ -107,17 +111,18 @@
     .size-emoji { margin-bottom: 5px; font-size: 19px; }
     .no-data { grid-column: 1 / -1; padding: 28px 12px; color: var(--muted); font-size: 12px; line-height: 1.6; text-align: center; }
 
-    .cart-panel { position: sticky; top: 18px; overflow: hidden; }
-    .active-orders-panel { position: sticky; top: 18px; display: flex; max-height: calc(100vh - 300px); flex-direction: column; }
-    .active-orders-panel .order-list { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
-    .active-orders-panel .order-card { grid-template-columns: minmax(0, 1fr); align-items: start; }
-    .active-orders-panel .order-card-right { width: 100%; min-width: 0; align-items: stretch; }
-    .active-orders-panel .order-card-time { text-align: left; }
-    .cashier-history { margin-top: 17px; }
-    .cart-panel .panel-head { padding-bottom: 12px; }
-    .cart-number { display: flex; align-items: center; justify-content: space-between; margin: 0 17px 12px; padding: 11px 12px; border-radius: 11px; background: #fff5e6; color: var(--muted); font-size: 10px; }
+    .cart-panel { overflow: hidden; }
+    .cart-panel .cart-items { min-height: 0; max-height: none; flex: 1 1 auto; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+    .active-orders-panel { display: flex; min-height: 0; flex-direction: column; }
+    .active-orders-panel .order-list { min-height: 0; flex: 1 1 auto; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+    .cart-panel .panel-head { padding: 12px 17px 8px; }
+    .cart-number { display: flex; align-items: center; justify-content: space-between; margin: 0 15px 7px; padding: 8px 10px; border-radius: 11px; background: #fff5e6; color: var(--muted); font-size: 10px; }
     .cart-number strong { color: #8e3c2f; font-size: 11px; }
-    .cart-customer { padding: 0 17px 12px; }
+    .cart-customer, .cart-note { padding: 0 15px 7px; }
+    .cart-panel .field-label { margin-bottom: 3px; font-size: 9px; }
+    .cart-customer .field, .cart-note .field { padding: 8px 10px; font-size: 11px; }
+    .cart-panel .timing-options { gap: 6px; margin: 0 15px 7px; }
+    .cart-panel .timing-option { min-height: 36px; padding: 6px; font-size: 9px; }
     .field-label { display: block; margin-bottom: 6px; color: #5e554d; font-size: 10px; font-weight: 800; }
     .cart-items { min-height: 118px; max-height: 340px; overflow-y: auto; padding: 0 17px; }
     .cart-empty { display: grid; min-height: 115px; place-content: center; color: var(--muted); font-size: 11px; line-height: 1.6; text-align: center; }
@@ -128,7 +133,7 @@
     .qty-control { display: flex; align-items: center; gap: 7px; }
     .qty-control button { display: grid; width: 24px; height: 24px; place-items: center; border: 1px solid #e9e2d9; border-radius: 7px; background: #fff; color: var(--ink); font-weight: 800; }
     .qty-control span { min-width: 12px; font-size: 11px; font-weight: 850; text-align: center; }
-    .cart-bottom { margin: 3px 17px 0; padding: 14px 0 12px; border-top: 1px dashed #e6ddd1; }
+    .cart-bottom { margin: 0 15px; padding: 8px 0 7px; border-top: 1px dashed #e6ddd1; }
     .cart-total-row { display: flex; justify-content: space-between; color: var(--muted); font-size: 11px; }
     .cart-total-row.grand { margin-top: 8px; color: var(--ink); font-size: 15px; font-weight: 900; }
     .primary-button, .secondary-button, .danger-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 41px; padding: 10px 14px; border: 0; border-radius: 10px; font-size: 11px; font-weight: 850; transition: transform .16s, background .16s, box-shadow .16s; }
@@ -141,6 +146,7 @@
     .refresh-button.is-refreshing::before { animation: refresh-spin .8s linear infinite; }
     @keyframes refresh-spin { to { transform: rotate(360deg); } }
     .wide-button { width: calc(100% - 34px); margin: 0 17px 17px; }
+    .cart-panel .wide-button { width: calc(100% - 30px); min-height: 37px; margin: 0 15px 9px; padding: 8px 10px; }
 
     .order-list { display: grid; gap: 10px; padding: 0 18px 18px; }
     .order-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 14px; border: 1px solid #eee7de; border-radius: 13px; background: #fffdfa; animation: page-in .2s ease both; }
@@ -149,12 +155,29 @@
     .order-card-customer { margin-top: 4px; font-size: 13px; font-weight: 850; }
     .order-card-detail { margin-top: 5px; color: var(--muted); font-size: 10px; line-height: 1.5; }
     .order-card-right { display: flex; min-width: 130px; align-items: flex-end; flex-direction: column; gap: 9px; }
-    .order-card-actions { display: grid; width: 100%; gap: 7px; }
-    .order-card-actions button { width: 100%; }
     .history-delete-button { min-height: 32px; padding: 7px 10px; font-size: 10px; }
     .order-card-total { color: var(--ink); font-size: 17px; font-weight: 900; white-space: nowrap; }
     .order-card-time { margin-top: 4px; color: var(--muted); font-size: 9px; text-align: right; }
     .payment-button { min-height: 34px; padding: 8px 10px; font-size: 10px; }
+    .active-order-card { display: flex; align-items: stretch; flex-direction: column; gap: 9px; padding: 12px; border: 1px solid #e3ebe1; border-radius: 13px; background: #fff; }
+    .active-order-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+    .active-order-customer { margin: 0; color: #1d2b22; font-size: 18px; font-weight: 900; line-height: 1.15; overflow-wrap: anywhere; }
+    .active-order-number { flex: 0 0 auto; padding: 5px 7px; border-radius: 8px; background: #f0f6ec; color: #52705c; font-size: 9px; font-weight: 850; white-space: nowrap; }
+    .active-order-detail-label { margin: 0 0 4px; color: #748178; font-size: 9px; font-weight: 850; letter-spacing: .5px; text-transform: uppercase; }
+    .active-order-items { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+    .active-order-items li { display: grid; grid-template-columns: 31px minmax(0, 1fr); gap: 5px; color: #445449; font-size: 10px; line-height: 1.35; }
+    .active-order-items li strong { color: #176b43; font-size: 10px; font-weight: 900; }
+    .active-order-summary { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; padding-top: 8px; border-top: 1px solid #edf1ea; }
+    .active-order-quantity { color: #748178; font-size: 9px; font-weight: 850; letter-spacing: .3px; text-transform: uppercase; }
+    .active-order-total { margin-left: auto; color: var(--ink); font-size: 15px; font-weight: 950; white-space: nowrap; }
+    .active-order-kitchen-state { display: inline-flex; margin-top: 7px; padding: 5px 8px; border-radius: 999px; background: #fff4dc; color: #80621e; font-size: 9px; font-weight: 850; }
+    .active-order-controls { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 7px; }
+    .active-order-controls .primary-button { width: 100%; min-height: 36px; padding: 8px; font-size: 9px; }
+    .active-order-more { position: relative; }
+    .active-order-more summary { display: grid; min-height: 36px; place-items: center; padding: 0 9px; border: 1px solid #e4ece3; border-radius: 9px; background: #fff; color: #5f6e63; cursor: pointer; font-size: 9px; font-weight: 850; list-style: none; }
+    .active-order-more summary::-webkit-details-marker { display: none; }
+    .active-order-more-menu { display: grid; gap: 6px; margin-top: 6px; }
+    .active-order-more-menu .danger-button { width: 100%; min-height: 32px; padding: 7px; font-size: 9px; }
     .subtle-empty { padding: 19px 10px; color: var(--muted); font-size: 11px; text-align: center; }
     .history-table-wrap { overflow-x: auto; padding: 0 18px 18px; }
     .data-table { width: 100%; border-collapse: collapse; text-align: left; }
@@ -169,12 +192,11 @@
     .payment-tag { display: inline-flex; padding: 5px 7px; border-radius: 999px; background: #f2eee8; color: #685c51; font-size: 9px; font-weight: 800; }
     .payment-tag.cash { background: #eaf5ee; color: #24734f; }
     .payment-tag.qris { background: #f2edfc; color: #6a4e9a; }
-    .panel-action { padding: 0 18px 18px; }
     .timing-options { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 17px 13px; }
     .timing-option { display: flex; min-height: 42px; align-items: center; justify-content: center; gap: 7px; padding: 8px; border: 1px solid #dfe9dc; border-radius: 10px; background: #fff; color: #58675b; font-size: 10px; font-weight: 800; cursor: pointer; }
     .timing-option.selected { border-color: var(--green); background: #eff8ed; color: #17653f; box-shadow: 0 0 0 2px rgba(33,134,91,.08); }
     .timing-option input { accent-color: var(--green); }
-    .timing-help { margin: 0 17px 12px; color: var(--muted); font-size: 9px; line-height: 1.45; }
+    .timing-help { margin: 0 15px 7px; color: var(--muted); font-size: 8px; line-height: 1.35; }
     #pageDapur .page-heading h2 { font-size: clamp(30px, 3vw, 38px); letter-spacing: -1px; }
     #pageDapur .page-heading p { max-width: 900px; font-size: 13px; }
     #pageDapur .page-heading .small-pill { padding: 8px 11px; font-size: 12px; }
@@ -206,6 +228,9 @@
     .kitchen-item-row { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 12px; padding: 12px 14px; border: 1px solid #e3ebe1; border-radius: 12px; background: #f8faf6; }
     .kitchen-item-quantity { color: #176b43; font-size: clamp(23px, 2.5vw, 32px); font-weight: 950; line-height: 1.12; white-space: nowrap; }
     .kitchen-item-name { color: #1d2b22; font-size: clamp(20px, 2.2vw, 28px); font-weight: 900; line-height: 1.18; text-transform: uppercase; overflow-wrap: anywhere; }
+    .kitchen-ticket-note { margin-top: 12px; padding: 11px 13px; border-left: 4px solid #d2a23b; border-radius: 9px; background: #fff7df; color: #5c481c; font-size: clamp(15px, 1.6vw, 20px); font-weight: 800; line-height: 1.35; overflow-wrap: anywhere; }
+    .kitchen-ticket-note-label { display: block; margin-bottom: 4px; color: #82651f; font-size: 9px; font-weight: 900; letter-spacing: .8px; text-transform: uppercase; }
+    .kitchen-ticket-note-text { display: block; }
     .kitchen-ticket .order-card-time { margin-top: 16px; color: #637568; font-size: 11px; line-height: 1.5; text-align: left; }
     .kitchen-ticket .order-card-right { min-width: 180px; align-items: flex-end; gap: 12px; }
     .kitchen-ticket .order-card-total { font-size: clamp(22px, 2.4vw, 30px); }
@@ -303,9 +328,13 @@
     .footer-note { margin-top: 19px; color: #a1988f; font-size: 9px; text-align: center; }
 
     @media (max-width: 1199px) {
-      .cashier-grid { grid-template-columns: minmax(0, 1fr) 315px; }
-      .active-orders-panel { position: static; grid-column: 1 / -1; max-height: none; }
-      .active-orders-panel .order-list { overflow-y: visible; }
+      #pageKasir { height: auto; min-height: 100%; overflow: visible; }
+      .cashier-grid { height: auto; min-height: 100%; grid-template-columns: minmax(0, 1fr) 315px; align-items: start; }
+      .cashier-grid > .panel { height: 68vh; min-height: 420px; max-height: 560px; overflow: hidden; }
+      .menu-panel .menu-sections { min-height: 0; flex: 1 1 auto; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+      .cart-panel .cart-items { min-height: 0; max-height: none; flex: 1 1 auto; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+      .active-orders-panel { position: static; grid-column: 1 / -1; min-height: 0; }
+      .active-orders-panel .order-list { min-height: 0; flex: 1 1 auto; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
     }
     @media (max-width: 1050px) {
       .app-shell { padding-right: 22px; padding-left: 22px; }
@@ -315,7 +344,7 @@
       .menu-admin-form .primary-button { grid-column: 1 / -1; }
     }
     @media (max-width: 760px) {
-      .app-shell { padding: 16px 13px 28px; }
+      .app-shell { padding: 16px 13px 14px; }
       .topbar { align-items: flex-start; }
       .brand-mark { width: 44px; height: 44px; border-radius: 14px; }
       .brand-mark svg { width: 36px; height: 36px; }
@@ -329,20 +358,17 @@
       .main-nav { gap: 3px; padding: 4px; }
       .nav-button { min-width: 94px; gap: 6px; padding: 10px; font-size: 10px; }
       .cashier-grid { grid-template-columns: 1fr; }
-      .cart-panel, .active-orders-panel { position: static; grid-column: auto; max-height: none; }
-      .active-orders-panel .order-list { overflow-y: visible; }
+      .cart-panel, .active-orders-panel { position: static; grid-column: auto; min-height: 0; }
+      .active-orders-panel .order-list { overflow-y: auto; }
       .page-grid { grid-template-columns: 1fr; }
       .kitchen-topping-card { align-items: flex-start; flex-direction: column; gap: 7px; padding: 10px; }
       .kitchen-topping-count strong { font-size: 24px; }
-      .cart-items { max-height: 240px; }
+      .cart-panel .cart-items { max-height: 240px; }
       .mentai-picker { grid-template-columns: repeat(2, minmax(0,1fr)); }
       .food-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
       .order-card { grid-template-columns: 1fr; }
       .order-card-right { align-items: flex-start; flex-direction: row; justify-content: space-between; }
       .order-card-time { text-align: left; }
-      #activeOrders .order-card-right { width: 100%; min-width: 0; align-items: stretch; flex-direction: column; }
-      #activeOrders .order-card-actions { grid-template-columns: 1fr 1fr; }
-      #activeOrders .order-card-actions button { min-width: 0; padding: 8px; font-size: 9px; }
       #pageDapur > .panel > .panel-head { padding: 19px 17px 15px; }
       #pageDapur .order-list { padding: 0 12px 16px; }
       #pageDapur .kitchen-ticket .order-card-right { width: 100%; min-width: 0; align-items: center; flex-direction: row; justify-content: space-between; }
@@ -362,8 +388,11 @@
       .kitchen-topping-name { font-size: 10px; }
       .kitchen-topping-count strong { font-size: 22px; }
       .kitchen-ticket .order-card-customer { font-size: clamp(22px, 6vw, 30px); }
-      .food-card { min-height: 190px; padding: 12px; }
-      .food-card h4 { font-size: 15px; }
+      .food-card { min-height: 148px; padding: 10px; }
+      .food-emoji { width: 30px; height: 30px; font-size: 18px; }
+      .food-card h4 { min-height: 32px; font-size: 13px; }
+      .food-card p { min-height: 24px; font-size: 9px; }
+      .food-price { padding: 5px 7px; font-size: 11px; }
       .stat-grid { grid-template-columns: 1fr 1fr; }
       .form-grid, .movement-form { grid-template-columns: 1fr; }
       .form-field.full { grid-column: auto; }
@@ -426,6 +455,9 @@
       <button class="nav-button" type="button" data-page="menu">
         <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16"/><path d="M7 5v.1M7 12v.1M7 19v.1"/></svg></span>Menu
       </button>
+      <button class="nav-button" type="button" data-page="riwayat">
+        <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>Riwayat
+      </button>
     </nav>
 
     <main>
@@ -460,11 +492,15 @@
               <label class="field-label" for="customerName">Nama customer</label>
               <input class="field" id="customerName" type="text" maxlength="80" placeholder="Masukkan nama customer">
             </div>
+            <div class="cart-note">
+              <label class="field-label" for="kitchenNotes">Catatan untuk dapur (opsional)</label>
+              <input class="field" id="kitchenNotes" type="text" maxlength="240" placeholder="Contoh: saus dipisah">
+            </div>
             <div class="timing-options" role="group" aria-label="Waktu pembayaran">
               <label class="timing-option selected" data-timing-label="before"><input type="radio" name="paymentTiming" value="before" checked> Bayar di awal</label>
               <label class="timing-option" data-timing-label="after"><input type="radio" name="paymentTiming" value="after"> Bayar di akhir</label>
             </div>
-            <p class="timing-help">Bayar di awal membuka pembayaran setelah pesanan disimpan. Bayar di akhir: pesanan Mac &amp; Cheese dibayar setelah selesai di dapur.</p>
+            <p class="timing-help">Bayar di awal: setelah disimpan. Bayar di akhir: saat pesanan siap diserahkan.</p>
             <div class="cart-items" id="cartItems"></div>
             <div class="cart-bottom">
               <div class="cart-total-row"><span>Jumlah item</span><span id="cartQuantity">0</span></div>
@@ -479,11 +515,6 @@
           </section>
         </div>
 
-        <section class="panel cashier-history">
-          <div class="panel-head"><div><h2 class="panel-title">Riwayat Pesanan</h2><p class="panel-description">Lima transaksi terbaru.</p></div><span class="small-pill" id="historyCount">0 transaksi</span></div>
-          <div class="history-table-wrap" id="recentHistory"></div>
-          <div class="panel-action"><button class="secondary-button" type="button" data-page="riwayat">Lihat Riwayat Lengkap</button></div>
-        </section>
       </section>
 
       <section class="page-view" id="pageDapur" hidden>
@@ -511,7 +542,7 @@
       <section class="page-view" id="pageKeuangan" hidden>
         <div class="page-heading">
           <div><h2>Keuangan</h2><p>Saldo kasir dan catatan arus uang hari ini.</p></div>
-          <div class="heading-actions"><span class="small-pill" id="financeDate"></span><button class="secondary-button refresh-button" type="button" data-refresh-page="keuangan" aria-label="Muat ulang data keuangan">Muat ulang</button><button class="danger-button" id="resetTodayButton" type="button">Reset Data Hari Ini</button></div>
+          <div class="heading-actions"><span class="small-pill" id="financeDate"></span><button class="secondary-button refresh-button" type="button" data-refresh-page="keuangan" aria-label="Muat ulang data keuangan">Muat ulang</button><button class="primary-button" type="button" data-download-report-pdf>Unduh PDF Keuangan</button><button class="danger-button" id="resetTodayButton" type="button">Reset Data Hari Ini</button></div>
         </div>
         <div class="stat-grid">
           <article class="metric-card"><div class="metric-label">Saldo kasir saat ini</div><div class="metric-value" id="cashBalance">Rp0</div><div class="metric-note">Saldo awal + transaksi tunai bersih</div></article>
@@ -554,7 +585,7 @@
       <section class="page-view" id="pageLaporan" hidden>
         <div class="page-heading">
           <div><h2>Laporan</h2><p>Ringkasan penjualan harian dan menu yang paling diminati.</p></div>
-          <div class="heading-actions"><span class="small-pill" id="reportDate"></span><button class="secondary-button refresh-button" type="button" data-refresh-page="laporan" aria-label="Muat ulang laporan">Muat ulang</button><button class="primary-button" id="downloadPdf" type="button">Unduh Laporan PDF</button></div>
+          <div class="heading-actions"><span class="small-pill" id="reportDate"></span><button class="secondary-button refresh-button" type="button" data-refresh-page="laporan" aria-label="Muat ulang laporan">Muat ulang</button><button class="primary-button" id="downloadPdf" type="button" data-download-report-pdf>Unduh Laporan PDF</button></div>
         </div>
         <div class="stat-grid">
           <article class="metric-card"><div class="metric-label">Total penjualan</div><div class="metric-value" id="reportRevenue">Rp0</div><div class="metric-note">Tunai dan QRIS</div></article>
@@ -606,17 +637,17 @@
           <div class="history-table-wrap" id="fullHistory"></div>
         </section>
       </section>
-    </main>
 
-    <details class="setup-panel">
-      <summary>Pengaturan Supabase dan SQL database</summary>
-      <div class="setup-content">
-        <p>Jalankan seluruh SQL terbaru ini di Supabase Dashboard → SQL Editor → New query untuk memasang menu MAU TUKU dan antrean dapur. Status pembayaran dan penyerahan dicatat terpisah; pesanan berbayar tetap aktif sampai diserahkan. Pesanan lama tetap tersimpan; menu dimsum lama dinonaktifkan. Publishable key aman untuk browser, tetapi policy anonim membuat data POS dapat dibaca/diubah/dihapus pengguna publik. Untuk operasional dengan data sensitif, tambahkan autentikasi dan batasi policy.</p>
-        <button class="copy-sql" type="button" id="copySql">Salin SQL setup</button>
-        <textarea class="setup-sql" id="setupSql" readonly aria-label="SQL Supabase"></textarea>
-      </div>
-    </details>
-    <footer class="footer-note">MAU TUKU · Sistem kasir dan operasional</footer>
+      <details class="setup-panel">
+        <summary>Pengaturan Supabase dan SQL database</summary>
+        <div class="setup-content">
+          <p>Jalankan seluruh SQL terbaru ini di Supabase Dashboard → SQL Editor → New query untuk memasang menu MAU TUKU dan antrean dapur. Status pembayaran dan penyerahan dicatat terpisah; pesanan berbayar tetap aktif sampai diserahkan. Pesanan lama tetap tersimpan; menu dimsum lama dinonaktifkan. Publishable key aman untuk browser, tetapi policy anonim membuat data POS dapat dibaca/diubah/dihapus pengguna publik. Untuk operasional dengan data sensitif, tambahkan autentikasi dan batasi policy.</p>
+          <button class="copy-sql" type="button" id="copySql">Salin SQL setup</button>
+          <textarea class="setup-sql" id="setupSql" readonly aria-label="SQL Supabase"></textarea>
+        </div>
+      </details>
+      <footer class="footer-note">MAU TUKU · Sistem kasir dan operasional</footer>
+    </main>
   </div>
 
   <div class="modal-backdrop" id="variantModal" hidden>
@@ -676,6 +707,7 @@ alter table public.menu_items drop constraint if exists menu_items_category_chec
 create table if not exists public.orders (
   id bigint generated by default as identity primary key,
   customer_name text not null default '',
+  kitchen_notes text not null default '',
   status text not null default 'active' check (status in ('active', 'completed', 'cancelled')),
   total integer not null default 0 check (total >= 0),
   payment_timing text not null default 'before',
@@ -690,6 +722,7 @@ create table if not exists public.orders (
 );
 
 alter table public.orders add column if not exists customer_name text not null default '';
+alter table public.orders add column if not exists kitchen_notes text not null default '';
 alter table public.orders add column if not exists payment_timing text not null default 'before';
 alter table public.orders add column if not exists handover_status text not null default 'handed_over';
 alter table public.orders alter column handover_status set default 'pending';
@@ -786,7 +819,7 @@ create policy "Public can read cash movements" on public.cash_movements for sele
 create policy "Public can create cash movements" on public.cash_movements for insert to anon with check (true);
 
 drop function if exists public.create_pos_order(text, jsonb);
-create or replace function public.create_pos_order(p_customer_name text, p_items jsonb, p_payment_timing text)
+create or replace function public.create_pos_order(p_customer_name text, p_items jsonb, p_payment_timing text, p_kitchen_notes text)
 returns public.orders
 language plpgsql
 security invoker
@@ -822,9 +855,10 @@ begin
     raise exception 'Ada menu yang tidak ditemukan atau sudah tidak aktif';
   end if;
 
-  insert into public.orders (customer_name, status, total, payment_timing, handover_status, kitchen_status)
+  insert into public.orders (customer_name, kitchen_notes, status, total, payment_timing, handover_status, kitchen_status)
     values (
       trim(p_customer_name),
+      left(trim(coalesce(p_kitchen_notes, '')), 240),
       'active',
       v_total,
       p_payment_timing,
@@ -845,6 +879,16 @@ begin
 
   return v_order;
 end;
+$$;
+grant execute on function public.create_pos_order(text, jsonb, text, text) to anon;
+
+create or replace function public.create_pos_order(p_customer_name text, p_items jsonb, p_payment_timing text)
+returns public.orders
+language sql
+security invoker
+set search_path = public
+as $$
+  select public.create_pos_order(p_customer_name, p_items, p_payment_timing, '');
 $$;
 grant execute on function public.create_pos_order(text, jsonb, text) to anon;
 
@@ -957,6 +1001,7 @@ on conflict (id) do update set
     let pendingMacCheeseId = null;
     let toastTimer;
     let isBusy = false;
+    let kitchenNotesAvailable = true;
 
     const rupiah = value => new Intl.NumberFormat("id-ID", {
       style: "currency", currency: "IDR", maximumFractionDigits: 0
@@ -997,6 +1042,19 @@ on conflict (id) do update set
       node.title = message;
     }
 
+    function updateDatabaseStatus() {
+      const notesField = document.getElementById("kitchenNotes");
+      if (notesField) {
+        notesField.disabled = !kitchenNotesAvailable;
+        notesField.placeholder = kitchenNotesAvailable ? "Contoh: saus dipisah" : "Jalankan SQL setup untuk mengaktifkan";
+        notesField.title = kitchenNotesAvailable ? "" : "Kolom catatan dapur belum ada di database. Jalankan SQL setup dari aplikasi.";
+      }
+      setDbStatus(
+        kitchenNotesAvailable ? "Supabase terhubung" : "Supabase terhubung · SQL catatan dapur perlu dijalankan",
+        kitchenNotesAvailable ? "" : "loading"
+      );
+    }
+
     function showToast(message) {
       const node = document.getElementById("toast");
       node.textContent = message;
@@ -1035,6 +1093,29 @@ on conflict (id) do update set
       }
     }
 
+    async function requestOrderRows(query, fetchAllRows = false) {
+      const select = query.get("select") || "";
+      const includesKitchenNotes = select.split(",").includes("kitchen_notes");
+      const fetchRows = targetQuery => {
+        const path = `orders?${targetQuery.toString()}`;
+        return fetchAllRows ? fetchAll(path) : supabaseRequest(path);
+      };
+      try {
+        const rows = await fetchRows(query);
+        if (includesKitchenNotes) kitchenNotesAvailable = true;
+        return rows;
+      } catch (error) {
+        const message = String(error && error.message ? error.message : error);
+        if (!includesKitchenNotes || !message.includes("42703") || !message.includes("orders.kitchen_notes")) throw error;
+        kitchenNotesAvailable = false;
+        const fallbackQuery = new URLSearchParams(query);
+        fallbackQuery.set("select", select.split(",").filter(column => column !== "kitchen_notes").join(","));
+        const rows = await fetchRows(fallbackQuery);
+        updateDatabaseStatus();
+        return rows.map(row => ({ ...row, kitchen_notes: "" }));
+      }
+    }
+
     function switchPage(name, loadPage = true) {
       if (!pageNames.includes(name)) return;
       currentPage = name;
@@ -1045,7 +1126,7 @@ on conflict (id) do update set
       document.querySelectorAll(".nav-button").forEach(button => {
         button.classList.toggle("active", button.dataset.page === name);
       });
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      document.querySelector("main").scrollTo({ top: 0, behavior: "smooth" });
       if (!loadPage) return;
       if (name === "keuangan") renderFinance();
       if (name === "dapur") loadKitchenQueue().catch(reportError);
@@ -1235,19 +1316,21 @@ on conflict (id) do update set
     }
 
     async function loadKitchenQueue() {
-      const query = new URLSearchParams({ select: "id,customer_name,total,status,payment_timing,kitchen_status,created_at", kitchen_status: "eq.pending", status: "neq.cancelled", order: "created_at.asc" });
-      const rows = await supabaseRequest(`orders?${query.toString()}`);
+      const notesColumn = kitchenNotesAvailable ? "kitchen_notes," : "";
+      const query = new URLSearchParams({ select: `id,customer_name,${notesColumn}total,status,payment_timing,kitchen_status,created_at`, kitchen_status: "eq.pending", status: "neq.cancelled", order: "created_at.asc" });
+      const rows = await requestOrderRows(query);
       const orders = await attachOrderItems(rows);
       kitchenOrders = orders.filter(order => order.items.some(item => item.name.startsWith("Mac & Cheese")));
       renderKitchenOrders();
+      updateDatabaseStatus();
     }
 
     async function loadOrders() {
-      const activeQuery = new URLSearchParams({ select: "id,customer_name,total,status,payment_timing,handover_status,kitchen_status,created_at", status: "neq.cancelled", handover_status: "eq.pending", order: "created_at.desc" });
-      const paidQuery = new URLSearchParams({ select: "id,customer_name,total,status,payment_timing,handover_status,kitchen_status,payment_method,cash_received,change_amount,created_at,paid_at", status: "eq.completed", order: "created_at.desc" });
+      const activeQuery = new URLSearchParams({ select: "id,customer_name,kitchen_notes,total,status,payment_timing,handover_status,kitchen_status,created_at", status: "neq.cancelled", handover_status: "eq.pending", order: "created_at.desc" });
+      const paidQuery = new URLSearchParams({ select: "id,customer_name,kitchen_notes,total,status,payment_timing,handover_status,kitchen_status,payment_method,cash_received,change_amount,created_at,paid_at", status: "eq.completed", order: "created_at.desc" });
       const [activeRows, paidRows] = await Promise.all([
-        supabaseRequest(`orders?${activeQuery.toString()}`),
-        fetchAll(`orders?${paidQuery.toString()}`)
+        requestOrderRows(activeQuery),
+        requestOrderRows(paidQuery, true)
       ]);
       const [activeWithItems, completedWithItems] = await Promise.all([
         attachOrderItems(activeRows),
@@ -1258,10 +1341,10 @@ on conflict (id) do update set
       completedOrders = paidOrders.filter(order => order.handover_status === "handed_over");
       await loadKitchenQueue();
       renderActiveOrders();
-      renderRecentHistory();
       renderFullHistory();
       renderFinance();
       renderReports();
+      updateDatabaseStatus();
     }
 
     function renderActiveOrders() {
@@ -1272,32 +1355,48 @@ on conflict (id) do update set
         return;
       }
       root.innerHTML = activeOrders.map(order => {
-        const detail = order.items.map(item => `${item.name} × ${item.quantity}`).join(" · ") || "Rincian belum tersedia";
         const isPaid = order.status === "completed";
         const paymentStatus = isPaid
           ? `Sudah dibayar${order.payment_method ? ` · ${methodName(order.payment_method)}` : ""}`
           : "Belum dibayar";
         const waitForKitchen = order.kitchen_status === "pending";
-        const waitForKitchenPayment = !isPaid && order.payment_timing === "after" && waitForKitchen;
+        const blockedByKitchen = waitForKitchen && (isPaid || order.payment_timing === "after");
+        const itemCount = order.items.reduce((total, item) => total + Number(item.quantity || 0), 0);
+        const actionLabel = blockedByKitchen
+          ? "Menunggu Dapur"
+          : isPaid || order.payment_timing === "after"
+            ? "Serahkan ke Customer"
+            : "Terima Pembayaran";
         const mainAction = isPaid
-          ? `<button class="primary-button payment-button" type="button" data-handover-order="${escapeHtml(order.id)}" ${waitForKitchen ? "disabled" : ""}>${waitForKitchen ? "Menunggu Dapur" : "Serahkan ke Customer"}</button>`
-          : `<button class="primary-button payment-button" type="button" data-pay-order="${escapeHtml(order.id)}" ${waitForKitchenPayment ? "disabled" : ""}>${waitForKitchenPayment ? "Bayar setelah siap" : "Terima Pembayaran"}</button>`;
+          ? `<button class="primary-button" type="button" data-handover-order="${escapeHtml(order.id)}" ${blockedByKitchen ? "disabled" : ""}>${actionLabel}</button>`
+          : `<button class="primary-button" type="button" data-pay-order="${escapeHtml(order.id)}" ${blockedByKitchen ? "disabled" : ""}>${actionLabel}</button>`;
+        const orderItems = order.items.map(item => `
+          <li><strong>${escapeHtml(item.quantity)}×</strong><span>${escapeHtml(item.name)}</span></li>`).join("");
         return `
-          <article class="order-card">
-            <div>
-              <div class="order-card-id"><span class="order-number">${orderNumber(order.id)}</span><span class="payment-tag ${isPaid ? order.payment_method || "" : ""}">${paymentStatus}</span><span class="kitchen-status">${order.payment_timing === "after" ? "Bayar di akhir" : "Bayar di awal"}</span></div>
-              <div class="order-card-customer">${escapeHtml(order.customer_name || "Customer")}</div>
-              <div class="order-card-detail">${escapeHtml(detail)}</div>
-              ${order.kitchen_status === "pending" ? '<div class="order-card-time"><span class="kitchen-status">Menunggu dapur</span></div>' : order.kitchen_status === "ready" ? '<div class="order-card-time"><span class="kitchen-status">Dapur selesai</span></div>' : ""}
-              <div class="order-card-time">${dateTime(order.created_at)}</div>
+          <article class="active-order-card">
+            <div class="active-order-heading">
+              <h3 class="active-order-customer">${escapeHtml(order.customer_name || "Customer")}</h3>
+              <span class="active-order-number">${orderNumber(order.id)}</span>
             </div>
-            <div class="order-card-right">
-              <div class="order-card-total">${rupiah(order.total)}</div>
-              ${mainAction}
-              <div class="order-card-actions">
-                ${isPaid ? "" : `<button class="danger-button payment-button" type="button" data-cancel-order="${escapeHtml(order.id)}">Batalkan</button>`}
-                <button class="danger-button payment-button" type="button" data-delete-active="${escapeHtml(order.id)}">Hapus permanen</button>
+            <div>
+              <p class="active-order-detail-label">Rincian Order</p>
+              <ul class="active-order-items">${orderItems}</ul>
+              <div class="active-order-summary">
+                <span class="active-order-quantity">Jumlah ${itemCount} item</span>
+                <strong class="active-order-total">${rupiah(order.total)}</strong>
+                <span class="payment-tag ${isPaid ? order.payment_method || "" : ""}">${paymentStatus}</span>
               </div>
+              ${waitForKitchen ? '<span class="active-order-kitchen-state">Menunggu Dapur</span>' : order.kitchen_status === "ready" ? '<span class="active-order-kitchen-state">Dapur selesai</span>' : ""}
+            </div>
+            <div class="active-order-controls">
+              ${mainAction}
+              <details class="active-order-more">
+                <summary>Aksi</summary>
+                <div class="active-order-more-menu">
+                  ${isPaid ? "" : `<button class="danger-button" type="button" data-cancel-order="${escapeHtml(order.id)}">Batalkan</button>`}
+                  <button class="danger-button" type="button" data-delete-active="${escapeHtml(order.id)}">Hapus permanen</button>
+                </div>
+              </details>
             </div>
           </article>`;
       }).join("");
@@ -1340,6 +1439,7 @@ on conflict (id) do update set
                   <strong class="kitchen-item-quantity">${escapeHtml(item.quantity)} x</strong>
                   <span class="kitchen-item-name">${escapeHtml(kitchenItemLabel(item.name))}</span>
                 </li>`).join("")}</ul>
+              ${order.kitchen_notes ? `<div class="kitchen-ticket-note"><span class="kitchen-ticket-note-label">Catatan dapur</span><span class="kitchen-ticket-note-text">${escapeHtml(order.kitchen_notes)}</span></div>` : ""}
               <div class="order-card-time">${dateTime(order.created_at)} · ${order.payment_timing === "before" ? "Bayar di awal" : "Bayar di akhir"} · ${order.status === "completed" ? "Lunas" : "Belum dibayar"}</div>
             </div>
             <div class="order-card-right">
@@ -1414,12 +1514,6 @@ on conflict (id) do update set
           <p class="receipt-footer">Terima kasih sudah memesan di MAU TUKU.<br>Semoga harimu menyenangkan!</p>
         </article>`;
       document.getElementById("receiptModal").hidden = false;
-    }
-
-    function renderRecentHistory() {
-      const recent = completedOrders.slice(0, 5);
-      document.getElementById("historyCount").textContent = `${completedOrders.length} transaksi`;
-      document.getElementById("recentHistory").innerHTML = historyTable(recent);
     }
 
     function renderFullHistory() {
@@ -1500,14 +1594,24 @@ on conflict (id) do update set
         .normalize("NFD")
         .replace(/[\u0300-\u036f]/g, "")
         .replace(/\u00a0/g, " ")
-        .replace(/[^\x20-\x7e]/g, "-");
+        .replace(/[^\x20-\x7e]/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
     }
 
     function wrapPdfLine(value, width) {
-      const words = pdfText(value).split(/\s+/);
+      const words = pdfText(value).split(" ").filter(Boolean);
       const lines = [];
       let line = "";
-      for (const word of words) {
+      for (let word of words) {
+        while (word.length > width) {
+          if (line) {
+            lines.push(line);
+            line = "";
+          }
+          lines.push(word.slice(0, width));
+          word = word.slice(width);
+        }
         const next = line ? `${line} ${word}` : word;
         if (next.length > width && line) {
           lines.push(line);
@@ -1517,7 +1621,7 @@ on conflict (id) do update set
         }
       }
       if (line) lines.push(line);
-      return lines;
+      return lines.length ? lines : [""];
     }
 
     function downloadPdfReport() {
@@ -1528,74 +1632,164 @@ on conflict (id) do update set
       for (const order of totals.orders) {
         for (const item of order.items || []) {
           const current = salesByMenu.get(item.name) || { quantity: 0, revenue: 0 };
-          current.quantity += Number(item.quantity);
-          current.revenue += Number(item.quantity) * Number(item.unit_price);
+          current.quantity += Number(item.quantity) || 0;
+          current.revenue += (Number(item.quantity) || 0) * (Number(item.unit_price) || 0);
           salesByMenu.set(item.name, current);
         }
       }
-      const ranked = [...salesByMenu.entries()].sort((a, b) => b[1].quantity - a[1].quantity);
+      const ranked = [...salesByMenu.entries()].sort((a, b) => b[1].quantity - a[1].quantity || b[1].revenue - a[1].revenue);
       const dateLabel = new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "long", year: "numeric" }).format(new Date());
-      const lines = [
-        `Tanggal laporan: ${dateLabel}`,
-        "",
-        "RINGKASAN PENJUALAN",
-        `Penjualan tunai: ${rupiah(totals.cash)}`,
-        `Penjualan QRIS: ${rupiah(totals.qris)}`,
-        `Total transaksi: ${totals.orders.length}`,
-        `Total penjualan: ${rupiah(revenue)}`,
-        "",
-        "RINGKASAN KEUANGAN",
-        `Saldo awal kasir: ${rupiah(openingBalance)}`,
-        `Pemasukan lain: ${rupiah(totals.otherIncome)}`,
-        `Pengeluaran: ${rupiah(totals.expenses)}`,
-        `Hasil bersih: ${rupiah(net)}`,
-        `Saldo kasir: ${rupiah(openingBalance + totals.cash + totals.cashIncome - totals.cashExpenses)}`,
-        "",
-        "ANALISIS TOP PICK MENU"
-      ];
-      if (ranked.length) {
-        ranked.forEach(([name, data], index) => lines.push(`${index + 1}. ${name} - ${data.quantity} paket - ${rupiah(data.revenue)}`));
-      } else {
-        lines.push("Belum ada menu terjual hari ini.");
-      }
-      lines.push("", "TRANSAKSI HARI INI");
-      if (totals.orders.length) {
-        totals.orders.forEach(order => {
-          lines.push(`${orderNumber(order.id)} - ${order.customer_name || "Customer"} - ${methodName(order.payment_method)} - ${rupiah(order.total)}`);
-        });
-      } else {
-        lines.push("Belum ada transaksi selesai hari ini.");
-      }
-      lines.push("", "CATATAN PEMASUKAN / PENGELUARAN");
-      if (todayMovements.length) {
-        todayMovements.forEach(row => {
-          const kind = row.kind === "expense" ? "Pengeluaran" : "Pemasukan lain";
-          lines.push(`${kind} - ${row.description} - ${methodName(row.payment_method)} - ${rupiah(row.amount)}`);
-        });
-      } else {
-        lines.push("Belum ada catatan transaksi lain hari ini.");
-      }
+      const pageWidth = 595;
+      const pageHeight = 842;
+      const left = 42;
+      const contentWidth = 511;
+      const pageStreams = [];
+      let stream = "";
+      let pageNumber = 0;
+      let cursorY = 0;
+      const escapePdf = value => pdfText(value).replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)");
+      const drawText = (x, y, value, size, color, bold = false) => {
+        stream += `BT /${bold ? "F2" : "F1"} ${size} Tf ${color} rg 1 0 0 1 ${x} ${pageHeight - y} Tm (${escapePdf(value)}) Tj ET\n`;
+      };
+      const fillRect = (x, y, width, height, color) => {
+        stream += `${color} rg ${x} ${pageHeight - y - height} ${width} ${height} re f\n`;
+      };
+      const drawLine = (x1, y1, x2, y2, color) => {
+        stream += `${color} RG 0.6 w ${x1} ${pageHeight - y1} m ${x2} ${pageHeight - y2} l S\n`;
+      };
+      const closePage = () => {
+        drawLine(left, 806, pageWidth - left, 806, "0.86 0.90 0.84");
+        drawText(left, 824, "MAU TUKU | Laporan operasional harian", 8, "0.43 0.50 0.44");
+        drawText(pageWidth - 94, 824, `Halaman ${pageNumber}`, 8, "0.43 0.50 0.44");
+        pageStreams.push(stream);
+        stream = "";
+      };
+      const startPage = () => {
+        if (stream) closePage();
+        pageNumber += 1;
+        fillRect(0, 0, pageWidth, 94, "0.09 0.35 0.23");
+        drawText(left, 36, "MAU TUKU", 19, "1 1 1", true);
+        drawText(left, 57, "LAPORAN HARIAN - PENJUALAN & KEUANGAN", 9, "0.88 0.94 0.78", true);
+        drawText(left, 78, dateLabel, 9, "1 1 1");
+        drawText(pageWidth - 94, 36, `HALAMAN ${pageNumber}`, 8, "0.88 0.94 0.78", true);
+        cursorY = 112;
+      };
+      const drawSection = title => {
+        if (cursorY + 27 > 790) startPage();
+        drawText(left, cursorY + 11, title, 9, "0.10 0.31 0.21", true);
+        drawLine(left, cursorY + 17, pageWidth - left, cursorY + 17, "0.80 0.86 0.78");
+        cursorY += 25;
+      };
+      const drawTable = (title, headings, rows, widths) => {
+        if (cursorY + 49 > 790) startPage();
+        drawSection(title);
+        const drawHeader = () => {
+          fillRect(left, cursorY, contentWidth, 24, "0.12 0.42 0.29");
+          let x = left;
+          headings.forEach((heading, index) => {
+            drawText(x + 8, cursorY + 16, heading, 8, "1 1 1", true);
+            x += widths[index];
+          });
+          cursorY += 24;
+        };
+        drawHeader();
+        for (const [rowIndex, row] of rows.entries()) {
+          const wrapped = row.map((cell, index) => {
+            const chars = Math.max(6, Math.floor((widths[index] - 16) / 4.2));
+            return wrapPdfLine(cell, chars);
+          });
+          const lineCount = Math.max(1, ...wrapped.map(lines => lines.length));
+          let lineOffset = 0;
+          while (lineOffset < lineCount) {
+            if (cursorY + 24 > 790) {
+              startPage();
+              drawSection(`${title} (lanjutan)`);
+              drawHeader();
+            }
+            const availableLines = Math.max(1, Math.floor((790 - cursorY - 12) / 10));
+            const chunkLines = Math.min(lineCount - lineOffset, availableLines);
+            const rowHeight = Math.max(24, chunkLines * 10 + 12);
+            fillRect(left, cursorY, contentWidth, rowHeight, rowIndex % 2 ? "0.97 0.98 0.96" : "1 1 1");
+            let x = left;
+            wrapped.forEach((lines, index) => {
+              lines.slice(lineOffset, lineOffset + chunkLines).forEach((line, lineIndex) => {
+                drawText(x + 8, cursorY + 15 + lineIndex * 10, line, 8, "0.20 0.27 0.22", index === 0 && title.includes("TOP PICK"));
+              });
+              x += widths[index];
+            });
+            drawLine(left, cursorY + rowHeight, pageWidth - left, cursorY + rowHeight, "0.89 0.92 0.88");
+            cursorY += rowHeight;
+            lineOffset += chunkLines;
+            if (lineOffset < lineCount) {
+              startPage();
+              drawSection(`${title} (lanjutan)`);
+              drawHeader();
+            }
+          }
+        }
+        cursorY += 12;
+      };
 
-      const wrapped = lines.flatMap(line => line ? wrapPdfLine(line, 88) : [""]);
-      const pageSize = 48;
-      const pages = [];
-      for (let index = 0; index < wrapped.length; index += pageSize) pages.push(wrapped.slice(index, index + pageSize));
+      startPage();
+      const summaryCards = [
+        ["TOTAL PENJUALAN", rupiah(revenue), "0.94 0.97 0.90"],
+        ["HASIL BERSIH", rupiah(net), "0.99 0.97 0.88"],
+        ["SALDO KASIR", rupiah(openingBalance + totals.cash + totals.cashIncome - totals.cashExpenses), "0.94 0.97 0.90"],
+        ["JUMLAH TRANSAKSI", String(totals.orders.length), "0.97 0.98 0.96"]
+      ];
+      const cardWidth = 250;
+      const cardGap = 11;
+      summaryCards.forEach(([label, value, color], index) => {
+        const column = index % 2;
+        const row = Math.floor(index / 2);
+        const x = left + column * (cardWidth + cardGap);
+        const y = cursorY + row * 64;
+        fillRect(x, y, cardWidth, 56, color);
+        drawText(x + 12, y + 20, label, 8, "0.39 0.47 0.40", true);
+        drawText(x + 12, y + 42, value, 13, "0.10 0.31 0.21", true);
+      });
+      cursorY += 140;
+      drawTable("RINGKASAN KEUANGAN", ["RINCIAN", "NILAI"], [
+        ["Penjualan tunai", rupiah(totals.cash)],
+        ["Penjualan QRIS", rupiah(totals.qris)],
+        ["Pemasukan lain", rupiah(totals.otherIncome)],
+        ["Pemasukan lain - tunai", rupiah(totals.cashIncome)],
+        ["Pemasukan lain - QRIS", rupiah(totals.otherIncome - totals.cashIncome)],
+        ["Pengeluaran", rupiah(totals.expenses)],
+        ["Pengeluaran - tunai", rupiah(totals.cashExpenses)],
+        ["Pengeluaran - QRIS", rupiah(totals.qrisExpenses)],
+        ["Saldo awal kasir", rupiah(openingBalance)],
+        ["Saldo kasir saat ini", rupiah(openingBalance + totals.cash + totals.cashIncome - totals.cashExpenses)],
+        ["Hasil bersih", rupiah(net)]
+      ], [345, 166]);
+      drawTable("ANALISIS TOP PICK MENU", ["MENU", "PAKET", "PENJUALAN"], ranked.length
+        ? ranked.map(([name, data], index) => [`${String(index + 1).padStart(2, "0")} - ${name}`, String(data.quantity), rupiah(data.revenue)])
+        : [["Belum ada menu terjual hari ini.", "-", "-"]],
+      [315, 75, 121]);
+      drawTable("TRANSAKSI HARI INI", ["NOMOR", "WAKTU", "CUSTOMER", "METODE", "TOTAL"], totals.orders.length
+        ? totals.orders.map(order => [orderNumber(order.id), dateTime(order.paid_at || order.created_at), order.customer_name || "Customer", methodName(order.payment_method), rupiah(order.total)])
+        : [["-", "-", "Belum ada transaksi selesai hari ini.", "-", "-"]],
+      [67, 106, 142, 84, 112]);
+      drawTable("CATATAN PEMASUKAN & PENGELUARAN", ["JENIS", "KETERANGAN", "METODE", "NOMINAL"], todayMovements.length
+        ? todayMovements.map(row => [row.kind === "expense" ? "Pengeluaran" : "Pemasukan lain", row.description, methodName(row.payment_method), `${row.kind === "expense" ? "-" : "+"}${rupiah(row.amount)}`])
+        : [["-", "Belum ada catatan transaksi lain hari ini.", "-", "-"]],
+      [104, 221, 80, 106]);
+      closePage();
+
       const objects = [];
       objects[1] = "<< /Type /Catalog /Pages 2 0 R >>";
-      const pageIds = pages.map((_, index) => 3 + index * 2);
-      objects[2] = `<< /Type /Pages /Kids [${pageIds.map(id => `${id} 0 R`).join(" ")}] /Count ${pages.length} >>`;
-      const fontId = 3 + pages.length * 2;
+      const pageIds = pageStreams.map((_, index) => 3 + index * 2);
+      objects[2] = `<< /Type /Pages /Kids [${pageIds.map(id => `${id} 0 R`).join(" ")}] /Count ${pageStreams.length} >>`;
+      const fontId = 3 + pageStreams.length * 2;
+      const boldFontId = fontId + 1;
       objects[fontId] = "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>";
-      const escapePdf = value => pdfText(value).replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)");
+      objects[boldFontId] = "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>";
 
-      pages.forEach((pageLines, index) => {
+      pageStreams.forEach((pageStream, index) => {
         const pageId = pageIds[index];
         const contentId = pageId + 1;
-        let stream = `BT\n/F1 15 Tf\n48 792 Td\n(MAU TUKU - LAPORAN HARIAN) Tj\n/F1 10 Tf\n0 -25 Td\n14 TL\n`;
-        for (const line of pageLines) stream += `(${escapePdf(line)}) Tj\nT*\n`;
-        stream += "ET";
-        objects[pageId] = `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 ${fontId} 0 R >> >> /Contents ${contentId} 0 R >>`;
-        objects[contentId] = `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`;
+        objects[pageId] = `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageWidth} ${pageHeight}] /Resources << /Font << /F1 ${fontId} 0 R /F2 ${boldFontId} 0 R >> >> /Contents ${contentId} 0 R >>`;
+        objects[contentId] = `<< /Length ${pageStream.length} >>\nstream\n${pageStream}endstream`;
       });
 
       let pdf = "%PDF-1.4\n";
@@ -1617,7 +1811,7 @@ on conflict (id) do update set
       link.click();
       link.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
-      showToast("Laporan PDF berhasil diunduh.");
+      showToast("Laporan penjualan dan keuangan PDF berhasil diunduh.");
     }
 
     function renderAdminMenu() {
@@ -1663,7 +1857,7 @@ on conflict (id) do update set
       await loadMenu();
       await loadOrders();
       await loadFinance();
-      setDbStatus("Supabase terhubung");
+      updateDatabaseStatus();
     }
 
     async function refreshPageData(name) {
@@ -1685,9 +1879,10 @@ on conflict (id) do update set
 
     function openPayment(order) {
       paymentOrderId = String(order.id);
-      document.getElementById("paymentModalTitle").textContent = order.payment_timing === "before" ? "Pembayaran di awal" : "Terima pembayaran";
+      document.getElementById("paymentModalTitle").textContent = order.payment_timing === "before" ? "Pembayaran di awal" : "Pembayaran saat penyerahan";
       document.getElementById("paymentCustomer").textContent = `${orderNumber(order.id)} · ${order.customer_name || "Customer"}`;
       document.getElementById("paymentTotal").textContent = rupiah(order.total);
+      document.getElementById("confirmPayment").textContent = order.payment_timing === "after" ? "Bayar & Serahkan ke Customer" : "Konfirmasi Pembayaran";
       document.getElementById("cashReceived").value = "";
       document.querySelector('input[name="paymentMethod"][value="cash"]').checked = true;
       updatePaymentFields();
@@ -1740,7 +1935,7 @@ on conflict (id) do update set
       renderCart();
       try {
         await action();
-        if (document.getElementById("dbStatus").classList.contains("error")) setDbStatus("Supabase terhubung");
+        if (document.getElementById("dbStatus").classList.contains("error")) updateDatabaseStatus();
       } catch (error) {
         reportError(error, errorMessage);
       } finally {
@@ -1757,26 +1952,31 @@ on conflict (id) do update set
 
     async function saveOrder() {
       const customer = document.getElementById("customerName").value.trim();
+      const kitchenNotes = document.getElementById("kitchenNotes").value.trim();
       if (!customer) {
         document.getElementById("customerName").focus();
         throw new Error("Nama customer wajib diisi.");
       }
       if (!cart.size) throw new Error("Keranjang masih kosong.");
+      if (kitchenNotes && !kitchenNotesAvailable) throw new Error("Catatan dapur belum bisa disimpan. Jalankan SQL setup terbaru terlebih dahulu.");
       const timing = selectedPaymentTiming();
       const items = [...cart.entries()].map(([key, quantity]) => {
         const entry = cartEntry(key, quantity);
         if (!entry) throw new Error("Ada menu di keranjang yang sudah tidak tersedia.");
         return { menu_item_id: entry.id, item_name: entry.name, quantity };
       });
+      const payload = { p_customer_name: customer, p_items: items, p_payment_timing: timing };
+      if (kitchenNotesAvailable) payload.p_kitchen_notes = kitchenNotes;
       const result = await supabaseRequest("rpc/create_pos_order", {
         method: "POST",
         headers: { Prefer: "return=representation" },
-        body: JSON.stringify({ p_customer_name: customer, p_items: items, p_payment_timing: timing })
+        body: JSON.stringify(payload)
       });
       const created = Array.isArray(result) ? result[0] : result;
       if (!created || !created.id) throw new Error("Database tidak mengembalikan nomor pesanan.");
       cart.clear();
       document.getElementById("customerName").value = "";
+      document.getElementById("kitchenNotes").value = "";
       renderCart();
       await loadOrders();
       showToast(`Pesanan ${orderNumber(created.id)} tersimpan${timing === "before" ? " · lanjutkan pembayaran." : " · diteruskan ke dapur bila ada Mac & Cheese."}`);
@@ -1789,6 +1989,8 @@ on conflict (id) do update set
     }
 
     async function completeKitchenOrder(orderId) {
+      const confirmed = window.confirm(`Tandai pesanan ${orderNumber(orderId)} sebagai selesai dari dapur? Pastikan semua Mac & Cheese pada pesanan ini sudah siap.`);
+      if (!confirmed) return;
       const query = new URLSearchParams({ id: `eq.${orderId}`, kitchen_status: "eq.pending", status: "neq.cancelled" });
       const rows = await supabaseRequest(`orders?${query.toString()}`, {
         method: "PATCH",
@@ -1874,30 +2076,43 @@ on conflict (id) do update set
     async function confirmPayment() {
       const order = activeOrders.find(row => String(row.id) === paymentOrderId);
       if (!order) throw new Error("Pesanan aktif tidak ditemukan.");
+      const handOverAfterPayment = order.payment_timing === "after";
+      if (handOverAfterPayment && order.kitchen_status === "pending") {
+        throw new Error("Pesanan Mac & Cheese harus selesai dari dapur sebelum pembayaran akhir.");
+      }
       const method = selectedPaymentMethod();
       const received = method === "cash" ? Number(document.getElementById("cashReceived").value) : null;
       if (method === "cash" && (!Number.isFinite(received) || received < Number(order.total))) {
         throw new Error("Uang diterima kurang dari total tagihan.");
       }
       const change = method === "cash" ? received - Number(order.total) : 0;
-      const query = new URLSearchParams({ id: `eq.${paymentOrderId}`, status: "eq.active" });
+      const query = new URLSearchParams({
+        id: `eq.${paymentOrderId}`,
+        status: "eq.active",
+        handover_status: "eq.pending"
+      });
+      if (handOverAfterPayment) query.set("kitchen_status", "neq.pending");
+      const paymentUpdate = {
+        status: "completed",
+        payment_method: method,
+        cash_received: received,
+        change_amount: change,
+        paid_at: new Date().toISOString()
+      };
+      if (handOverAfterPayment) paymentUpdate.handover_status = "handed_over";
       const result = await supabaseRequest(`orders?${query.toString()}`, {
         method: "PATCH",
         headers: { Prefer: "return=representation" },
-        body: JSON.stringify({
-          status: "completed",
-          payment_method: method,
-          cash_received: received,
-          change_amount: change,
-          paid_at: new Date().toISOString()
-        })
+        body: JSON.stringify(paymentUpdate)
       });
       if (!result || !result.length) throw new Error("Pembayaran tidak tersimpan.");
       document.getElementById("paymentModal").hidden = true;
       paymentOrderId = null;
       await loadOrders();
       await loadFinance();
-      showToast("Pembayaran diterima. Pesanan tetap aktif sampai diserahkan ke customer.");
+      showToast(handOverAfterPayment
+        ? "Pembayaran diterima dan pesanan diserahkan ke customer."
+        : "Pembayaran diterima. Pesanan tetap aktif sampai diserahkan ke customer.");
     }
 
     async function saveOpeningBalance() {
@@ -2057,7 +2272,6 @@ on conflict (id) do update set
       const button = event.target.closest("[data-delete-history]");
       if (button) runAction(() => deleteHistoryOrder(button.dataset.deleteHistory));
     };
-    document.getElementById("recentHistory").addEventListener("click", handleHistoryDelete);
     document.getElementById("fullHistory").addEventListener("click", handleHistoryDelete);
     document.getElementById("kitchenOrders").addEventListener("click", event => {
       const button = event.target.closest("[data-kitchen-done]");
@@ -2079,7 +2293,7 @@ on conflict (id) do update set
       const confirmed = window.confirm("Reset data operasional hari ini? Pesanan yang dibuat atau dibayar hari ini, saldo awal, serta catatan pemasukan dan pengeluaran hari ini akan dihapus permanen. Menu dan riwayat tanggal lain tetap aman.");
       if (confirmed) runAction(resetTodayData);
     });
-    document.getElementById("downloadPdf").addEventListener("click", downloadPdfReport);
+    document.querySelectorAll("[data-download-report-pdf]").forEach(button => button.addEventListener("click", downloadPdfReport));
     document.getElementById("movementForm").addEventListener("submit", event => runAction(() => saveMovement(event)));
     document.getElementById("addMenuForm").addEventListener("submit", event => runAction(() => addMenu(event)));
     document.getElementById("adminMenuTable").addEventListener("click", event => {
@@ -2103,7 +2317,6 @@ on conflict (id) do update set
     document.getElementById("todayLabel").textContent = new Intl.DateTimeFormat("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(new Date());
     renderCart();
     renderActiveOrders();
-    renderRecentHistory();
     renderFullHistory();
     renderFinance();
     renderReports();
