@@ -1052,7 +1052,10 @@
       .kitchen-topping-count strong { font-size: 27px; }
     }
     /* Nama topping putih & 2 baris */
-    .kitchen-topping-card .kitchen-topping-name { color: #fff; word-spacing: 100vw; }
+    .kitchen-topping-card .kitchen-topping-name { color: #fff !important; word-spacing: 100vw; }
+    @media (max-width: 1100px) {
+      .kitchen-topping-card { flex-direction: column; justify-content: center; text-align: center; }
+    }
   </style>
   <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Caveat:wght@700&display=swap" rel="stylesheet">
 </head>
@@ -4552,6 +4555,9 @@
       if (currentPage === "dapur" && !isBusy) loadKitchenQueue().catch(reportError);
     }, 10000);
     setInterval(updateOrderTimers, 1000);
+    setInterval(() => {
+      if (localDateKey(new Date()) !== todayKey && !cart.size && !isBusy) location.reload();
+    }, 60000);
 
     (async function initialize() {
       try {
