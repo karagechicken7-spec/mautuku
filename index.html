@@ -81,31 +81,24 @@
     .section-heading::after { height: 1px; flex: 1; background: var(--line); content: ""; }
     .section-label { color: var(--red-dark); font-size: 10px; font-weight: 750; letter-spacing: 0; text-transform: none; }
     .food-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-    .food-card { position: relative; display: flex; width: 100%; min-height: 202px; flex-direction: column; overflow: hidden; padding: 15px; border: 1px solid color-mix(in srgb, var(--tone) 24%, white); border-radius: 17px; background: linear-gradient(145deg, var(--tone-bg), #fff 92%); color: var(--ink); text-align: left; isolation: isolate; transition: transform .18s, box-shadow .18s, border-color .18s; }
-    .food-card::before { position: absolute; z-index: -1; top: -31px; right: -24px; width: 105px; height: 105px; border: 17px solid color-mix(in srgb, var(--tone) 14%, transparent); border-radius: 50%; content: ""; }
-    .food-card::after { position: absolute; right: 12px; bottom: 11px; color: color-mix(in srgb, var(--tone) 18%, white); content: "KETUA"; font-size: 8px; font-weight: 950; letter-spacing: 1px; }
-    .food-card:hover { border-color: var(--tone); box-shadow: 0 12px 23px color-mix(in srgb, var(--tone) 17%, transparent); transform: translateY(-3px) rotate(-.35deg); }
+    .food-card { position: relative; display: flex; width: 100%; min-height: 210px; flex-direction: column; overflow: hidden; padding: 20px 17px 17px; border: 1px solid rgba(255,255,255,.38); border-radius: 17px; background: var(--card-bg); color: var(--card-text); text-align: left; transition: transform .18s, box-shadow .18s, filter .18s; }
+    .food-card::before { position: absolute; top: 0; right: 0; left: 0; height: 6px; background: var(--card-accent); content: ""; }
+    .food-card:hover { filter: brightness(1.06); box-shadow: 0 13px 24px rgba(27,50,35,.18); transform: translateY(-3px); }
     .food-card:active { transform: translateY(0) scale(.985); }
-    .food-card:focus-visible { outline: 3px solid color-mix(in srgb, var(--tone) 50%, white); outline-offset: 2px; }
-    .tone-0 { --tone: #d4ae38; --tone-bg: #fff6d8; }
-    .tone-1 { --tone: #dd705d; --tone-bg: #fff0e9; }
-    .tone-2 { --tone: #4a9b79; --tone-bg: #e8f6ef; }
-    .tone-3 { --tone: #8b70b8; --tone-bg: #f2edfc; }
-    .tone-4 { --tone: #d48a43; --tone-bg: #fff2df; }
-    .tone-5 { --tone: #cf7197; --tone-bg: #fff0f5; }
-    .tone-6 { --tone: #27845a; --tone-bg: #e9f6e8; }
-    .tone-7 { --tone: #588fc0; --tone-bg: #eaf4ff; }
-    .tone-8 { --tone: #a4bd38; --tone-bg: #f3f8dc; }
-    .tone-9 { --tone: #df7954; --tone-bg: #fff0e5; }
-    .tone-10 { --tone: #398a83; --tone-bg: #e8f5f2; }
-    .tone-11 { --tone: #687fc1; --tone-bg: #edf0ff; }
-    .food-emoji { display: grid; width: 48px; height: 48px; place-items: center; border: 1px solid rgba(255,255,255,.8); border-radius: 15px; background: rgba(255,255,255,.77); box-shadow: 0 5px 12px rgba(56,37,22,.06); font-size: 29px; transition: transform .2s; }
+    .food-card:focus-visible { outline: 3px solid var(--card-accent); outline-offset: 3px; }
+    .food-card--mac { --card-bg: #176b48; --card-text: #fff; --card-secondary: #e4f3e7; --card-accent: #d9ef86; }
+    .food-card--tea { --card-bg: #d9ef86; --card-text: #183b2b; --card-secondary: #365b3b; --card-accent: #176b48; }
+    .food-card--non-tea { --card-bg: #d9503b; --card-text: #fff; --card-secondary: #fff0e9; --card-accent: #ffd166; }
+    .food-card--squash { --card-bg: #eea52f; --card-text: #30240e; --card-secondary: #514018; --card-accent: #fff0ad; }
+    .food-card--coffee { --card-bg: #49372d; --card-text: #fff8ed; --card-secondary: #f0dfd0; --card-accent: #d9ef86; }
+    .food-card--other { --card-bg: #347b84; --card-text: #fff; --card-secondary: #e7f5f4; --card-accent: #d9ef86; }
+    .food-emoji { display: grid; width: 48px; height: 48px; place-items: center; border: 1px solid rgba(255,255,255,.3); border-radius: 15px; background: rgba(255,255,255,.16); font-size: 29px; transition: transform .2s; }
     .food-card:hover .food-emoji { transform: rotate(-8deg) scale(1.08); }
-    .food-card h4 { min-height: 40px; margin: 12px 0 5px; font-size: 16px; font-weight: 900; letter-spacing: -.25px; line-height: 1.28; }
-    .food-card p { min-height: 26px; margin: 0; color: #736b64; font-size: 10px; line-height: 1.45; }
+    .food-card h4 { min-height: 46px; margin: 12px 0 5px; color: var(--card-text); font-size: 18px; font-weight: 900; letter-spacing: -.25px; line-height: 1.25; }
+    .food-card p { min-height: 26px; margin: 0; color: var(--card-secondary); font-size: 11px; line-height: 1.45; }
     .food-card-bottom { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: auto; padding-top: 12px; }
-    .food-price { color: #246044; font-size: 13px; font-weight: 950; white-space: nowrap; }
-    .food-card-hint { color: #796e64; font-size: 9px; font-weight: 750; }
+    .food-price { padding: 7px 10px; border: 1px solid rgba(255,255,255,.24); border-radius: 999px; background: rgba(255,255,255,.16); color: var(--card-text); font-size: 14px; font-weight: 950; white-space: nowrap; }
+    .food-card-hint { color: var(--card-secondary); font-size: 9px; font-weight: 800; text-align: right; }
     .mentai-picker { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; }
     .size-button { display: flex; min-height: 88px; flex-direction: column; align-items: flex-start; justify-content: center; padding: 13px; border: 1px solid #f0e4d3; border-radius: 15px; background: linear-gradient(140deg, #fff4d0, #fff 75%); color: var(--ink); text-align: left; transition: border-color .18s, transform .18s, box-shadow .18s; }
     .size-button:hover { border-color: #e58b60; box-shadow: 0 7px 17px rgba(160,77,52,.1); transform: translateY(-2px); }
@@ -166,6 +159,8 @@
     .data-table tr:last-child td { border-bottom: 0; }
     .table-main { font-weight: 800; }
     .table-secondary { margin-top: 3px; color: var(--muted); font-size: 9px; }
+    .history-customer-link { padding: 0; border: 0; background: none; color: #246044; font: inherit; font-size: 10px; font-weight: 800; text-align: left; text-decoration: underline; text-decoration-color: #b6d5bd; text-underline-offset: 3px; cursor: pointer; }
+    .history-customer-link:hover { color: #123f2c; text-decoration-color: currentColor; }
     .table-money { color: #276343; font-weight: 900; white-space: nowrap; }
     .payment-tag { display: inline-flex; padding: 5px 7px; border-radius: 999px; background: #f2eee8; color: #685c51; font-size: 9px; font-weight: 800; }
     .payment-tag.cash { background: #eaf5ee; color: #24734f; }
@@ -238,6 +233,35 @@
     .modal-head p { margin: 5px 0 0; color: var(--muted); font-size: 10px; }
     .close-button { display: grid; width: 29px; height: 29px; flex: 0 0 29px; place-items: center; border: 1px solid var(--line); border-radius: 9px; background: #fff; color: #685e55; font-size: 17px; }
     .modal-body { padding: 17px 20px 20px; }
+    .receipt-modal { width: min(580px, 100%); }
+    .receipt-modal .modal-body { max-height: min(74vh, 720px); overflow-y: auto; }
+    .receipt-paper { padding: 20px; border: 1px solid #e5ecdf; border-radius: 15px; background: linear-gradient(180deg, #fbfdf8, #fff 30%); }
+    .receipt-brand { display: flex; align-items: center; gap: 12px; padding-bottom: 16px; border-bottom: 1px dashed #cbd9c8; }
+    .receipt-mark { display: grid; width: 44px; height: 44px; place-items: center; border-radius: 13px; background: #176b48; color: #e6f4a8; font-size: 14px; font-weight: 950; letter-spacing: 1px; }
+    .receipt-brand strong { display: block; color: #194a32; font-size: 16px; font-weight: 950; letter-spacing: .5px; }
+    .receipt-brand small { display: block; margin-top: 3px; color: #718074; font-size: 9px; font-weight: 800; letter-spacing: 1.5px; }
+    .receipt-order { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 15px 0 12px; }
+    .receipt-order span, .receipt-customer span, .receipt-detail span { color: #788378; font-size: 10px; }
+    .receipt-order strong { color: #176b48; font-size: 22px; font-weight: 950; letter-spacing: .6px; }
+    .receipt-customer { display: grid; gap: 4px; padding: 12px 14px; border-radius: 11px; background: #eff6e7; }
+    .receipt-customer strong { color: #203629; font-size: 16px; font-weight: 900; }
+    .receipt-details { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin: 13px 0 4px; }
+    .receipt-detail { display: grid; gap: 4px; padding: 10px 11px; border: 1px solid #e8eee5; border-radius: 10px; background: #fff; }
+    .receipt-detail strong { color: #34493a; font-size: 10px; font-weight: 800; }
+    .receipt-items-wrap { overflow-x: auto; margin: 13px 0; }
+    .receipt-items { width: 100%; border-collapse: collapse; }
+    .receipt-items th { padding: 9px 5px; border-bottom: 1px solid #dfe8dc; color: #788378; font-size: 9px; letter-spacing: .6px; text-align: left; text-transform: uppercase; }
+    .receipt-items td { padding: 10px 5px; border-bottom: 1px solid #edf1ea; color: #334238; font-size: 10px; vertical-align: top; }
+    .receipt-items th:last-child, .receipt-items td:last-child { text-align: right; white-space: nowrap; }
+    .receipt-items th:nth-child(2), .receipt-items td:nth-child(2) { text-align: center; white-space: nowrap; }
+    .receipt-item-name { display: block; font-weight: 850; line-height: 1.4; }
+    .receipt-item-price { display: block; margin-top: 3px; color: #7d887d; font-size: 9px; }
+    .receipt-total { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 0 2px; border-top: 1px dashed #cbd9c8; color: #263a2d; font-size: 13px; font-weight: 850; }
+    .receipt-total strong { color: #176b48; font-size: 22px; font-weight: 950; }
+    .receipt-cash-details { display: grid; gap: 7px; margin-top: 12px; padding: 11px 12px; border-radius: 10px; background: #f5f8f2; }
+    .receipt-cash-row { display: flex; justify-content: space-between; gap: 12px; color: #69766c; font-size: 10px; }
+    .receipt-cash-row strong { color: #34493a; }
+    .receipt-footer { margin: 15px 0 0; padding-top: 12px; border-top: 1px dashed #cbd9c8; color: #788378; font-size: 10px; line-height: 1.5; text-align: center; }
     .variant-list { display: grid; gap: 8px; }
     .variant-option { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 13px; border: 1px solid #eee7de; border-radius: 12px; background: #fffdfa; text-align: left; transition: border-color .16s, background .16s, transform .16s; }
     .variant-option:hover { border-color: #8ebc66; background: #f5fae9; transform: translateX(2px); }
@@ -583,6 +607,16 @@
     </section>
   </div>
 
+  <div class="modal-backdrop" id="receiptModal" hidden>
+    <section class="modal receipt-modal" role="dialog" aria-modal="true" aria-labelledby="receiptModalTitle">
+      <div class="modal-head">
+        <div><h3 id="receiptModalTitle">Nota Pesanan</h3><p>Riwayat transaksi MAU TUKU</p></div>
+        <button class="close-button" type="button" data-close-modal="receiptModal" aria-label="Tutup nota">×</button>
+      </div>
+      <div class="modal-body" id="receiptContent"></div>
+    </section>
+  </div>
+
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script>
@@ -858,6 +892,13 @@ on conflict (id) do update set
 `;
 
     const categories = ["Mac & Cheese", "Tea Series", "Non Tea", "Squash Series", "Coffee Series"];
+    const menuCardClasses = {
+      "Mac & Cheese": "food-card--mac",
+      "Tea Series": "food-card--tea",
+      "Non Tea": "food-card--non-tea",
+      "Squash Series": "food-card--squash",
+      "Coffee Series": "food-card--coffee"
+    };
     const macCheeseProteins = [
       { id: "smoked-beef", label: "Smoked Beef", prefix: "Mac & Cheese Smoke Beef" },
       { id: "chicken-patty", label: "Chicken Patty", prefix: "Mac & Cheese Chicken Patty" },
@@ -979,11 +1020,10 @@ on conflict (id) do update set
       switchPage(pageNames.includes(name) ? name : "kasir", false);
     });
 
-    function addFoodCard(item, index) {
-      const menuIndex = menu.findIndex(row => row.id === item.id);
-      const toneIndex = (menuIndex >= 0 ? menuIndex : index) % 12;
+    function addFoodCard(item) {
+      const cardClass = menuCardClasses[item.category] || "food-card--other";
       return `
-        <button class="food-card tone-${toneIndex}" type="button" data-cart-add="${escapeHtml(item.id)}" aria-label="Tambah ${escapeHtml(item.name)} ke keranjang">
+        <button class="food-card ${cardClass}" type="button" data-cart-add="${escapeHtml(item.id)}" aria-label="Tambah ${escapeHtml(item.name)} ke keranjang">
           <span class="food-emoji" aria-hidden="true">${emojiFor(item)}</span>
           <h4>${escapeHtml(item.name)}</h4>
           <p>${escapeHtml(item.description)}</p>
@@ -996,13 +1036,13 @@ on conflict (id) do update set
 
     function renderMacCheeseMenu(rows) {
       const groupedIds = new Set();
-      const proteinCards = macCheeseProteins.map((protein, index) => {
+      const proteinCards = macCheeseProteins.map(protein => {
         const variants = rows.filter(item => item.name.startsWith(`${protein.prefix} — `));
         if (!variants.length) return "";
         variants.forEach(item => groupedIds.add(item.id));
         const startingPrice = Math.min(...variants.map(item => item.price));
         return `
-          <button class="food-card tone-${index % 6}" type="button" data-mac-protein="${protein.id}" aria-label="Pilih topping ${protein.label}">
+          <button class="food-card food-card--mac" type="button" data-mac-protein="${protein.id}" aria-label="Pilih topping ${protein.label}">
             <span class="food-emoji" aria-hidden="true">🧀</span>
             <h4>${escapeHtml(protein.label)}</h4>
             <p>Mac &amp; Cheese · pilih saus, lalu tingkat pedas.</p>
@@ -1265,7 +1305,10 @@ on conflict (id) do update set
           <thead><tr><th>Pesanan</th><th>Waktu</th><th>Waktu bayar</th><th>Metode</th><th>Total</th><th>Aksi</th></tr></thead>
           <tbody>${rows.map(order => `
             <tr>
-              <td><div class="table-main">${orderNumber(order.id)}</div><div class="table-secondary">${escapeHtml(order.customer_name || "Customer")}</div></td>
+              <td>
+                <div class="table-main">${orderNumber(order.id)}</div>
+                <div class="table-secondary"><button class="history-customer-link" type="button" data-view-receipt="${escapeHtml(order.id)}" aria-label="Buka nota ${orderNumber(order.id)} untuk ${escapeHtml(order.customer_name || "Customer")}">${escapeHtml(order.customer_name || "Customer")}</button></div>
+              </td>
               <td>${dateTime(order.paid_at || order.created_at)}</td>
               <td><span class="payment-tag">${order.payment_timing === "after" ? "Di akhir" : "Di awal"}</span></td>
               <td><span class="payment-tag ${order.payment_method || ""}">${methodName(order.payment_method)}</span></td>
@@ -1273,6 +1316,48 @@ on conflict (id) do update set
               <td><button class="danger-button history-delete-button" type="button" data-delete-history="${escapeHtml(order.id)}" aria-label="Hapus riwayat ${orderNumber(order.id)}">Hapus</button></td>
             </tr>`).join("")}</tbody>
         </table>`;
+    }
+
+    function openReceipt(orderId) {
+      const order = completedOrders.find(row => String(row.id) === String(orderId));
+      if (!order) {
+        showToast("Nota tidak ditemukan. Muat ulang riwayat lalu coba lagi.");
+        return;
+      }
+      const itemRows = order.items.map(item => `
+        <tr>
+          <td><span class="receipt-item-name">${escapeHtml(item.name)}</span><span class="receipt-item-price">${rupiah(item.unit_price)} / item</span></td>
+          <td>${escapeHtml(item.quantity)}×</td>
+          <td>${rupiah(Number(item.unit_price) * Number(item.quantity))}</td>
+        </tr>`).join("");
+      const cashDetails = order.payment_method === "cash" && order.cash_received !== null && order.cash_received !== undefined
+        ? `<div class="receipt-cash-details">
+            <div class="receipt-cash-row"><span>Uang diterima</span><strong>${rupiah(order.cash_received)}</strong></div>
+            <div class="receipt-cash-row"><span>Kembalian</span><strong>${rupiah(order.change_amount)}</strong></div>
+          </div>`
+        : "";
+      document.getElementById("receiptContent").innerHTML = `
+        <article class="receipt-paper">
+          <div class="receipt-brand"><span class="receipt-mark">MT</span><div><strong>MAU TUKU</strong><small>NOTA PESANAN</small></div></div>
+          <div class="receipt-order"><span>Nomor transaksi</span><strong>${orderNumber(order.id)}</strong></div>
+          <div class="receipt-customer"><span>Customer</span><strong>${escapeHtml(order.customer_name || "Customer")}</strong></div>
+          <div class="receipt-details">
+            <div class="receipt-detail"><span>Waktu pembayaran</span><strong>${dateTime(order.paid_at || order.created_at)}</strong></div>
+            <div class="receipt-detail"><span>Metode pembayaran</span><strong>${methodName(order.payment_method)}</strong></div>
+            <div class="receipt-detail"><span>Pilihan pembayaran</span><strong>${order.payment_timing === "after" ? "Bayar di akhir" : "Bayar di awal"}</strong></div>
+            <div class="receipt-detail"><span>Status pesanan</span><strong>Diserahkan ke customer</strong></div>
+          </div>
+          <div class="receipt-items-wrap">
+            <table class="receipt-items">
+              <thead><tr><th>Pesanan</th><th>Jumlah</th><th>Total</th></tr></thead>
+              <tbody>${itemRows}</tbody>
+            </table>
+          </div>
+          <div class="receipt-total"><span>Total dibayar</span><strong>${rupiah(order.total)}</strong></div>
+          ${cashDetails}
+          <p class="receipt-footer">Terima kasih sudah memesan di MAU TUKU.<br>Semoga harimu menyenangkan!</p>
+        </article>`;
+      document.getElementById("receiptModal").hidden = false;
     }
 
     function renderRecentHistory() {
@@ -1911,6 +1996,8 @@ on conflict (id) do update set
       if (order) openPayment(order);
     });
     const handleHistoryDelete = event => {
+      const receiptButton = event.target.closest("[data-view-receipt]");
+      if (receiptButton) return openReceipt(receiptButton.dataset.viewReceipt);
       const button = event.target.closest("[data-delete-history]");
       if (button) runAction(() => deleteHistoryOrder(button.dataset.deleteHistory));
     };
