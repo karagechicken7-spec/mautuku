@@ -24,14 +24,14 @@
 
     * { box-sizing: border-box; scrollbar-width: none; }
     *::-webkit-scrollbar { display: none; }
-    body { min-width: 320px; min-height: 100vh; margin: 0; color: var(--ink); background: var(--canvas); }
+    body { min-width: 320px; height: 100vh; height: 100dvh; margin: 0; overflow: hidden; color: var(--ink); background: var(--canvas); }
     button, input, select { font: inherit; }
     button { cursor: pointer; }
     button:disabled { cursor: not-allowed; opacity: .48; }
     [hidden] { display: none !important; }
-    .app-shell { max-width: 1540px; margin: 0 auto; padding: 22px 34px 38px; }
+    .app-shell { display: flex; width: 100%; max-width: 1540px; height: 100vh; height: 100dvh; flex-direction: column; overflow: hidden; margin: 0 auto; padding: 18px 34px 16px; }
 
-    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 20px; }
+    .topbar { display: flex; flex: 0 0 auto; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 15px; }
     .brand { display: flex; align-items: center; gap: 13px; }
     .brand-mark { display: grid; width: 52px; height: 52px; place-items: center; overflow: hidden; border-radius: 17px; background: var(--red); box-shadow: 0 8px 18px rgba(197, 62, 48, .2); }
     .brand-mark svg { width: 42px; height: 42px; }
@@ -43,7 +43,7 @@
     .db-status.loading { border-color: #efdfb7; background: #fffaf0; color: #886714; }
     .db-status.error { border-color: #f0d1cb; background: #fff5f2; color: #a63e32; }
 
-    .hero { position: relative; display: flex; min-height: 142px; align-items: center; justify-content: space-between; overflow: hidden; margin-bottom: 17px; padding: 25px 31px; border-radius: 23px; background: linear-gradient(112deg, #d9ef86 0%, #bde36c 49%, #328d61 49%, #176b48 100%); box-shadow: 0 14px 28px rgba(39, 114, 72, .14); }
+    .hero { position: relative; display: flex; flex: 0 0 auto; min-height: 126px; align-items: center; justify-content: space-between; overflow: hidden; margin-bottom: 14px; padding: 21px 28px; border-radius: 21px; background: linear-gradient(112deg, #d9ef86 0%, #bde36c 49%, #328d61 49%, #176b48 100%); box-shadow: 0 14px 28px rgba(39, 114, 72, .14); }
     .hero::after { position: absolute; top: -112px; right: 12%; width: 280px; height: 280px; border: 30px solid rgba(255,255,255,.16); border-radius: 50%; content: ""; }
     .hero-copy { position: relative; z-index: 1; }
     .hero-kicker { margin: 0 0 8px; color: #365b2d; font-size: 10px; font-weight: 850; letter-spacing: 1.4px; text-transform: uppercase; }
@@ -51,17 +51,20 @@
     .hero p:last-child { margin: 8px 0 0; color: #355a3b; font-size: 12px; }
     .hero-stamp { position: relative; z-index: 1; display: grid; width: 88px; height: 88px; flex: 0 0 88px; place-items: center; margin-right: 35px; border: 1px solid rgba(255,255,255,.48); border-radius: 50%; background: rgba(255,255,255,.17); color: #f5ffe7; font-size: 12px; font-weight: 900; letter-spacing: 1px; text-align: center; transform: rotate(8deg); }
 
-    .main-nav { display: flex; gap: 7px; overflow-x: auto; margin-bottom: 19px; padding: 6px; border: 1px solid var(--line); border-radius: 15px; background: #fff; box-shadow: 0 4px 12px rgba(48,34,24,.025); }
+    .main-nav { display: flex; flex: 0 0 auto; gap: 7px; overflow-x: auto; margin-bottom: 14px; padding: 6px; border: 1px solid var(--line); border-radius: 15px; background: #fff; box-shadow: 0 4px 12px rgba(48,34,24,.025); }
     .nav-button { display: flex; min-width: 118px; align-items: center; justify-content: center; gap: 9px; padding: 11px 16px; border: 0; border-radius: 11px; background: transparent; color: #756d66; font-size: 12px; font-weight: 800; transition: background .2s, color .2s, transform .2s; }
     .nav-button:hover { background: #fff4e3; color: var(--red-dark); }
     .nav-button.active { background: var(--red); color: #fff; box-shadow: 0 5px 12px rgba(197, 62, 48, .19); }
     .nav-icon { display: inline-flex; width: 17px; height: 17px; align-items: center; justify-content: center; }
     .nav-icon svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.8; }
-    .page-view { animation: page-in .24s ease both; }
+    main { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+    .page-view { min-height: 100%; animation: page-in .24s ease both; }
+    #pageKasir { display: flex; height: 100%; min-height: 100%; flex-direction: column; overflow: hidden; }
     @keyframes page-in { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
 
-    .cashier-grid { display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(240px, .8fr) minmax(270px, 1fr); align-items: start; gap: 17px; }
+    .cashier-grid { display: grid; height: 100%; min-height: 0; flex: 1 1 auto; grid-template-columns: minmax(0, 1.8fr) minmax(240px, .8fr) minmax(270px, 1fr); align-items: stretch; gap: 17px; }
     .panel { min-width: 0; border: 1px solid var(--line); border-radius: 18px; background: var(--paper); box-shadow: var(--shadow); }
+    .cashier-grid > .panel { display: flex; height: 100%; min-height: 0; flex-direction: column; overflow: hidden; }
     .panel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 15px; padding: 19px 20px 14px; }
     .panel-title { margin: 0; font-size: 16px; font-weight: 850; letter-spacing: -.4px; }
     .panel-description { margin: 5px 0 0; color: var(--muted); font-size: 11px; }
@@ -76,6 +79,7 @@
     .select-field { max-width: 185px; }
 
     .menu-sections { padding: 0 19px 20px; }
+    .menu-panel .menu-sections { min-height: 0; flex: 1 1 auto; overflow-y: auto; overscroll-behavior: contain; }
     .menu-section + .menu-section { margin-top: 21px; }
     .section-heading { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; color: #55463d; font-size: 11px; font-weight: 900; letter-spacing: 1px; text-transform: uppercase; }
     .section-heading::after { height: 1px; flex: 1; background: var(--line); content: ""; }
@@ -107,13 +111,10 @@
     .size-emoji { margin-bottom: 5px; font-size: 19px; }
     .no-data { grid-column: 1 / -1; padding: 28px 12px; color: var(--muted); font-size: 12px; line-height: 1.6; text-align: center; }
 
-    .cart-panel { position: sticky; top: 18px; overflow: hidden; }
-    .active-orders-panel { position: sticky; top: 18px; display: flex; min-height: calc(100vh - 360px); flex-direction: column; }
-    .active-orders-panel .order-list { overflow: visible; }
-    .active-orders-panel .order-card { grid-template-columns: minmax(0, 1fr); align-items: start; }
-    .active-orders-panel .order-card-right { width: 100%; min-width: 0; align-items: stretch; }
-    .active-orders-panel .order-card-time { text-align: left; }
-    .cashier-history { margin-top: 17px; }
+    .cart-panel { overflow: hidden; }
+    .cart-panel .cart-items { min-height: 0; max-height: none; flex: 1 1 auto; overflow-y: auto; overscroll-behavior: contain; }
+    .active-orders-panel { display: flex; min-height: 0; flex-direction: column; }
+    .active-orders-panel .order-list { min-height: 0; flex: 1 1 auto; overflow-y: auto; overscroll-behavior: contain; }
     .cart-panel .panel-head { padding-bottom: 12px; }
     .cart-number { display: flex; align-items: center; justify-content: space-between; margin: 0 17px 12px; padding: 11px 12px; border-radius: 11px; background: #fff5e6; color: var(--muted); font-size: 10px; }
     .cart-number strong { color: #8e3c2f; font-size: 11px; }
@@ -149,12 +150,29 @@
     .order-card-customer { margin-top: 4px; font-size: 13px; font-weight: 850; }
     .order-card-detail { margin-top: 5px; color: var(--muted); font-size: 10px; line-height: 1.5; }
     .order-card-right { display: flex; min-width: 130px; align-items: flex-end; flex-direction: column; gap: 9px; }
-    .order-card-actions { display: grid; width: 100%; gap: 7px; }
-    .order-card-actions button { width: 100%; }
     .history-delete-button { min-height: 32px; padding: 7px 10px; font-size: 10px; }
     .order-card-total { color: var(--ink); font-size: 17px; font-weight: 900; white-space: nowrap; }
     .order-card-time { margin-top: 4px; color: var(--muted); font-size: 9px; text-align: right; }
     .payment-button { min-height: 34px; padding: 8px 10px; font-size: 10px; }
+    .active-order-card { display: flex; align-items: stretch; flex-direction: column; gap: 9px; padding: 12px; border: 1px solid #e3ebe1; border-radius: 13px; background: #fff; }
+    .active-order-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+    .active-order-customer { margin: 0; color: #1d2b22; font-size: 18px; font-weight: 900; line-height: 1.15; overflow-wrap: anywhere; }
+    .active-order-number { flex: 0 0 auto; padding: 5px 7px; border-radius: 8px; background: #f0f6ec; color: #52705c; font-size: 9px; font-weight: 850; white-space: nowrap; }
+    .active-order-detail-label { margin: 0 0 4px; color: #748178; font-size: 9px; font-weight: 850; letter-spacing: .5px; text-transform: uppercase; }
+    .active-order-items { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+    .active-order-items li { display: grid; grid-template-columns: 31px minmax(0, 1fr); gap: 5px; color: #445449; font-size: 10px; line-height: 1.35; }
+    .active-order-items li strong { color: #176b43; font-size: 10px; font-weight: 900; }
+    .active-order-summary { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; padding-top: 8px; border-top: 1px solid #edf1ea; }
+    .active-order-quantity { color: #748178; font-size: 9px; font-weight: 850; letter-spacing: .3px; text-transform: uppercase; }
+    .active-order-total { margin-left: auto; color: var(--ink); font-size: 15px; font-weight: 950; white-space: nowrap; }
+    .active-order-kitchen-state { display: inline-flex; margin-top: 7px; padding: 5px 8px; border-radius: 999px; background: #fff4dc; color: #80621e; font-size: 9px; font-weight: 850; }
+    .active-order-controls { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 7px; }
+    .active-order-controls .primary-button { width: 100%; min-height: 36px; padding: 8px; font-size: 9px; }
+    .active-order-more { position: relative; }
+    .active-order-more summary { display: grid; min-height: 36px; place-items: center; padding: 0 9px; border: 1px solid #e4ece3; border-radius: 9px; background: #fff; color: #5f6e63; cursor: pointer; font-size: 9px; font-weight: 850; list-style: none; }
+    .active-order-more summary::-webkit-details-marker { display: none; }
+    .active-order-more-menu { display: grid; gap: 6px; margin-top: 6px; }
+    .active-order-more-menu .danger-button { width: 100%; min-height: 32px; padding: 7px; font-size: 9px; }
     .subtle-empty { padding: 19px 10px; color: var(--muted); font-size: 11px; text-align: center; }
     .history-table-wrap { overflow-x: auto; padding: 0 18px 18px; }
     .data-table { width: 100%; border-collapse: collapse; text-align: left; }
@@ -169,7 +187,6 @@
     .payment-tag { display: inline-flex; padding: 5px 7px; border-radius: 999px; background: #f2eee8; color: #685c51; font-size: 9px; font-weight: 800; }
     .payment-tag.cash { background: #eaf5ee; color: #24734f; }
     .payment-tag.qris { background: #f2edfc; color: #6a4e9a; }
-    .panel-action { padding: 0 18px 18px; }
     .timing-options { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 17px 13px; }
     .timing-option { display: flex; min-height: 42px; align-items: center; justify-content: center; gap: 7px; padding: 8px; border: 1px solid #dfe9dc; border-radius: 10px; background: #fff; color: #58675b; font-size: 10px; font-weight: 800; cursor: pointer; }
     .timing-option.selected { border-color: var(--green); background: #eff8ed; color: #17653f; box-shadow: 0 0 0 2px rgba(33,134,91,.08); }
@@ -303,7 +320,11 @@
     .footer-note { margin-top: 19px; color: #a1988f; font-size: 9px; text-align: center; }
 
     @media (max-width: 1199px) {
-      .cashier-grid { grid-template-columns: minmax(0, 1fr) 315px; }
+      #pageKasir { height: auto; min-height: 100%; overflow: visible; }
+      .cashier-grid { height: auto; min-height: 100%; grid-template-columns: minmax(0, 1fr) 315px; align-items: start; }
+      .cashier-grid > .panel { height: auto; min-height: 0; overflow: visible; }
+      .menu-panel .menu-sections { overflow: visible; }
+      .cart-panel .cart-items { max-height: 340px; flex: 0 1 auto; }
       .active-orders-panel { position: static; grid-column: 1 / -1; min-height: 0; }
       .active-orders-panel .order-list { overflow-y: visible; }
     }
@@ -315,7 +336,7 @@
       .menu-admin-form .primary-button { grid-column: 1 / -1; }
     }
     @media (max-width: 760px) {
-      .app-shell { padding: 16px 13px 28px; }
+      .app-shell { padding: 16px 13px 14px; }
       .topbar { align-items: flex-start; }
       .brand-mark { width: 44px; height: 44px; border-radius: 14px; }
       .brand-mark svg { width: 36px; height: 36px; }
@@ -334,15 +355,12 @@
       .page-grid { grid-template-columns: 1fr; }
       .kitchen-topping-card { align-items: flex-start; flex-direction: column; gap: 7px; padding: 10px; }
       .kitchen-topping-count strong { font-size: 24px; }
-      .cart-items { max-height: 240px; }
+      .cart-panel .cart-items { max-height: 240px; }
       .mentai-picker { grid-template-columns: repeat(2, minmax(0,1fr)); }
       .food-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
       .order-card { grid-template-columns: 1fr; }
       .order-card-right { align-items: flex-start; flex-direction: row; justify-content: space-between; }
       .order-card-time { text-align: left; }
-      #activeOrders .order-card-right { width: 100%; min-width: 0; align-items: stretch; flex-direction: column; }
-      #activeOrders .order-card-actions { grid-template-columns: 1fr 1fr; }
-      #activeOrders .order-card-actions button { min-width: 0; padding: 8px; font-size: 9px; }
       #pageDapur > .panel > .panel-head { padding: 19px 17px 15px; }
       #pageDapur .order-list { padding: 0 12px 16px; }
       #pageDapur .kitchen-ticket .order-card-right { width: 100%; min-width: 0; align-items: center; flex-direction: row; justify-content: space-between; }
@@ -426,6 +444,9 @@
       <button class="nav-button" type="button" data-page="menu">
         <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16"/><path d="M7 5v.1M7 12v.1M7 19v.1"/></svg></span>Menu
       </button>
+      <button class="nav-button" type="button" data-page="riwayat">
+        <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>Riwayat
+      </button>
     </nav>
 
     <main>
@@ -479,11 +500,6 @@
           </section>
         </div>
 
-        <section class="panel cashier-history">
-          <div class="panel-head"><div><h2 class="panel-title">Riwayat Pesanan</h2><p class="panel-description">Lima transaksi terbaru.</p></div><span class="small-pill" id="historyCount">0 transaksi</span></div>
-          <div class="history-table-wrap" id="recentHistory"></div>
-          <div class="panel-action"><button class="secondary-button" type="button" data-page="riwayat">Lihat Riwayat Lengkap</button></div>
-        </section>
       </section>
 
       <section class="page-view" id="pageDapur" hidden>
@@ -606,17 +622,17 @@
           <div class="history-table-wrap" id="fullHistory"></div>
         </section>
       </section>
-    </main>
 
-    <details class="setup-panel">
-      <summary>Pengaturan Supabase dan SQL database</summary>
-      <div class="setup-content">
-        <p>Jalankan seluruh SQL terbaru ini di Supabase Dashboard → SQL Editor → New query untuk memasang menu MAU TUKU dan antrean dapur. Status pembayaran dan penyerahan dicatat terpisah; pesanan berbayar tetap aktif sampai diserahkan. Pesanan lama tetap tersimpan; menu dimsum lama dinonaktifkan. Publishable key aman untuk browser, tetapi policy anonim membuat data POS dapat dibaca/diubah/dihapus pengguna publik. Untuk operasional dengan data sensitif, tambahkan autentikasi dan batasi policy.</p>
-        <button class="copy-sql" type="button" id="copySql">Salin SQL setup</button>
-        <textarea class="setup-sql" id="setupSql" readonly aria-label="SQL Supabase"></textarea>
-      </div>
-    </details>
-    <footer class="footer-note">MAU TUKU · Sistem kasir dan operasional</footer>
+      <details class="setup-panel">
+        <summary>Pengaturan Supabase dan SQL database</summary>
+        <div class="setup-content">
+          <p>Jalankan seluruh SQL terbaru ini di Supabase Dashboard → SQL Editor → New query untuk memasang menu MAU TUKU dan antrean dapur. Status pembayaran dan penyerahan dicatat terpisah; pesanan berbayar tetap aktif sampai diserahkan. Pesanan lama tetap tersimpan; menu dimsum lama dinonaktifkan. Publishable key aman untuk browser, tetapi policy anonim membuat data POS dapat dibaca/diubah/dihapus pengguna publik. Untuk operasional dengan data sensitif, tambahkan autentikasi dan batasi policy.</p>
+          <button class="copy-sql" type="button" id="copySql">Salin SQL setup</button>
+          <textarea class="setup-sql" id="setupSql" readonly aria-label="SQL Supabase"></textarea>
+        </div>
+      </details>
+      <footer class="footer-note">MAU TUKU · Sistem kasir dan operasional</footer>
+    </main>
   </div>
 
   <div class="modal-backdrop" id="variantModal" hidden>
@@ -1045,7 +1061,7 @@ on conflict (id) do update set
       document.querySelectorAll(".nav-button").forEach(button => {
         button.classList.toggle("active", button.dataset.page === name);
       });
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      document.querySelector("main").scrollTo({ top: 0, behavior: "smooth" });
       if (!loadPage) return;
       if (name === "keuangan") renderFinance();
       if (name === "dapur") loadKitchenQueue().catch(reportError);
@@ -1258,7 +1274,6 @@ on conflict (id) do update set
       completedOrders = paidOrders.filter(order => order.handover_status === "handed_over");
       await loadKitchenQueue();
       renderActiveOrders();
-      renderRecentHistory();
       renderFullHistory();
       renderFinance();
       renderReports();
@@ -1272,32 +1287,48 @@ on conflict (id) do update set
         return;
       }
       root.innerHTML = activeOrders.map(order => {
-        const detail = order.items.map(item => `${item.name} × ${item.quantity}`).join(" · ") || "Rincian belum tersedia";
         const isPaid = order.status === "completed";
         const paymentStatus = isPaid
           ? `Sudah dibayar${order.payment_method ? ` · ${methodName(order.payment_method)}` : ""}`
           : "Belum dibayar";
         const waitForKitchen = order.kitchen_status === "pending";
-        const waitForKitchenPayment = !isPaid && order.payment_timing === "after" && waitForKitchen;
+        const blockedByKitchen = waitForKitchen && (isPaid || order.payment_timing === "after");
+        const itemCount = order.items.reduce((total, item) => total + Number(item.quantity || 0), 0);
+        const actionLabel = blockedByKitchen
+          ? "Menunggu Dapur"
+          : isPaid || order.payment_timing === "after"
+            ? "Serahkan ke Customer"
+            : "Terima Pembayaran";
         const mainAction = isPaid
-          ? `<button class="primary-button payment-button" type="button" data-handover-order="${escapeHtml(order.id)}" ${waitForKitchen ? "disabled" : ""}>${waitForKitchen ? "Menunggu Dapur" : "Serahkan ke Customer"}</button>`
-          : `<button class="primary-button payment-button" type="button" data-pay-order="${escapeHtml(order.id)}" ${waitForKitchenPayment ? "disabled" : ""}>${waitForKitchenPayment ? "Bayar setelah siap" : "Terima Pembayaran"}</button>`;
+          ? `<button class="primary-button" type="button" data-handover-order="${escapeHtml(order.id)}" ${blockedByKitchen ? "disabled" : ""}>${actionLabel}</button>`
+          : `<button class="primary-button" type="button" data-pay-order="${escapeHtml(order.id)}" ${blockedByKitchen ? "disabled" : ""}>${actionLabel}</button>`;
+        const orderItems = order.items.map(item => `
+          <li><strong>${escapeHtml(item.quantity)}×</strong><span>${escapeHtml(item.name)}</span></li>`).join("");
         return `
-          <article class="order-card">
-            <div>
-              <div class="order-card-id"><span class="order-number">${orderNumber(order.id)}</span><span class="payment-tag ${isPaid ? order.payment_method || "" : ""}">${paymentStatus}</span><span class="kitchen-status">${order.payment_timing === "after" ? "Bayar di akhir" : "Bayar di awal"}</span></div>
-              <div class="order-card-customer">${escapeHtml(order.customer_name || "Customer")}</div>
-              <div class="order-card-detail">${escapeHtml(detail)}</div>
-              ${order.kitchen_status === "pending" ? '<div class="order-card-time"><span class="kitchen-status">Menunggu dapur</span></div>' : order.kitchen_status === "ready" ? '<div class="order-card-time"><span class="kitchen-status">Dapur selesai</span></div>' : ""}
-              <div class="order-card-time">${dateTime(order.created_at)}</div>
+          <article class="active-order-card">
+            <div class="active-order-heading">
+              <h3 class="active-order-customer">${escapeHtml(order.customer_name || "Customer")}</h3>
+              <span class="active-order-number">${orderNumber(order.id)}</span>
             </div>
-            <div class="order-card-right">
-              <div class="order-card-total">${rupiah(order.total)}</div>
-              ${mainAction}
-              <div class="order-card-actions">
-                ${isPaid ? "" : `<button class="danger-button payment-button" type="button" data-cancel-order="${escapeHtml(order.id)}">Batalkan</button>`}
-                <button class="danger-button payment-button" type="button" data-delete-active="${escapeHtml(order.id)}">Hapus permanen</button>
+            <div>
+              <p class="active-order-detail-label">Rincian Order</p>
+              <ul class="active-order-items">${orderItems}</ul>
+              <div class="active-order-summary">
+                <span class="active-order-quantity">Jumlah ${itemCount} item</span>
+                <strong class="active-order-total">${rupiah(order.total)}</strong>
+                <span class="payment-tag ${isPaid ? order.payment_method || "" : ""}">${paymentStatus}</span>
               </div>
+              ${waitForKitchen ? '<span class="active-order-kitchen-state">Menunggu Dapur</span>' : order.kitchen_status === "ready" ? '<span class="active-order-kitchen-state">Dapur selesai</span>' : ""}
+            </div>
+            <div class="active-order-controls">
+              ${mainAction}
+              <details class="active-order-more">
+                <summary>Aksi</summary>
+                <div class="active-order-more-menu">
+                  ${isPaid ? "" : `<button class="danger-button" type="button" data-cancel-order="${escapeHtml(order.id)}">Batalkan</button>`}
+                  <button class="danger-button" type="button" data-delete-active="${escapeHtml(order.id)}">Hapus permanen</button>
+                </div>
+              </details>
             </div>
           </article>`;
       }).join("");
@@ -1414,12 +1445,6 @@ on conflict (id) do update set
           <p class="receipt-footer">Terima kasih sudah memesan di MAU TUKU.<br>Semoga harimu menyenangkan!</p>
         </article>`;
       document.getElementById("receiptModal").hidden = false;
-    }
-
-    function renderRecentHistory() {
-      const recent = completedOrders.slice(0, 5);
-      document.getElementById("historyCount").textContent = `${completedOrders.length} transaksi`;
-      document.getElementById("recentHistory").innerHTML = historyTable(recent);
     }
 
     function renderFullHistory() {
@@ -1685,9 +1710,10 @@ on conflict (id) do update set
 
     function openPayment(order) {
       paymentOrderId = String(order.id);
-      document.getElementById("paymentModalTitle").textContent = order.payment_timing === "before" ? "Pembayaran di awal" : "Terima pembayaran";
+      document.getElementById("paymentModalTitle").textContent = order.payment_timing === "before" ? "Pembayaran di awal" : "Pembayaran saat penyerahan";
       document.getElementById("paymentCustomer").textContent = `${orderNumber(order.id)} · ${order.customer_name || "Customer"}`;
       document.getElementById("paymentTotal").textContent = rupiah(order.total);
+      document.getElementById("confirmPayment").textContent = order.payment_timing === "after" ? "Bayar & Serahkan ke Customer" : "Konfirmasi Pembayaran";
       document.getElementById("cashReceived").value = "";
       document.querySelector('input[name="paymentMethod"][value="cash"]').checked = true;
       updatePaymentFields();
@@ -1876,30 +1902,43 @@ on conflict (id) do update set
     async function confirmPayment() {
       const order = activeOrders.find(row => String(row.id) === paymentOrderId);
       if (!order) throw new Error("Pesanan aktif tidak ditemukan.");
+      const handOverAfterPayment = order.payment_timing === "after";
+      if (handOverAfterPayment && order.kitchen_status === "pending") {
+        throw new Error("Pesanan Mac & Cheese harus selesai dari dapur sebelum pembayaran akhir.");
+      }
       const method = selectedPaymentMethod();
       const received = method === "cash" ? Number(document.getElementById("cashReceived").value) : null;
       if (method === "cash" && (!Number.isFinite(received) || received < Number(order.total))) {
         throw new Error("Uang diterima kurang dari total tagihan.");
       }
       const change = method === "cash" ? received - Number(order.total) : 0;
-      const query = new URLSearchParams({ id: `eq.${paymentOrderId}`, status: "eq.active" });
+      const query = new URLSearchParams({
+        id: `eq.${paymentOrderId}`,
+        status: "eq.active",
+        handover_status: "eq.pending"
+      });
+      if (handOverAfterPayment) query.set("kitchen_status", "neq.pending");
+      const paymentUpdate = {
+        status: "completed",
+        payment_method: method,
+        cash_received: received,
+        change_amount: change,
+        paid_at: new Date().toISOString()
+      };
+      if (handOverAfterPayment) paymentUpdate.handover_status = "handed_over";
       const result = await supabaseRequest(`orders?${query.toString()}`, {
         method: "PATCH",
         headers: { Prefer: "return=representation" },
-        body: JSON.stringify({
-          status: "completed",
-          payment_method: method,
-          cash_received: received,
-          change_amount: change,
-          paid_at: new Date().toISOString()
-        })
+        body: JSON.stringify(paymentUpdate)
       });
       if (!result || !result.length) throw new Error("Pembayaran tidak tersimpan.");
       document.getElementById("paymentModal").hidden = true;
       paymentOrderId = null;
       await loadOrders();
       await loadFinance();
-      showToast("Pembayaran diterima. Pesanan tetap aktif sampai diserahkan ke customer.");
+      showToast(handOverAfterPayment
+        ? "Pembayaran diterima dan pesanan diserahkan ke customer."
+        : "Pembayaran diterima. Pesanan tetap aktif sampai diserahkan ke customer.");
     }
 
     async function saveOpeningBalance() {
@@ -2059,7 +2098,6 @@ on conflict (id) do update set
       const button = event.target.closest("[data-delete-history]");
       if (button) runAction(() => deleteHistoryOrder(button.dataset.deleteHistory));
     };
-    document.getElementById("recentHistory").addEventListener("click", handleHistoryDelete);
     document.getElementById("fullHistory").addEventListener("click", handleHistoryDelete);
     document.getElementById("kitchenOrders").addEventListener("click", event => {
       const button = event.target.closest("[data-kitchen-done]");
@@ -2105,7 +2143,6 @@ on conflict (id) do update set
     document.getElementById("todayLabel").textContent = new Intl.DateTimeFormat("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(new Date());
     renderCart();
     renderActiveOrders();
-    renderRecentHistory();
     renderFullHistory();
     renderFinance();
     renderReports();
