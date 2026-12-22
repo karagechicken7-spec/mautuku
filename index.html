@@ -1056,6 +1056,22 @@
     @media (max-width: 1100px) {
       .kitchen-topping-card { flex-direction: column; justify-content: center; text-align: center; }
     }
+    /* Tiket dapur: foto di atas, tombol sejajar catatan */
+    .kitchen-ticket-main { display: flex; flex-direction: column; }
+    .kitchen-ticket-note { display: flex; min-height: 56px; align-items: center; margin-top: auto; }
+    .kitchen-item-list { margin-bottom: 8px; }
+    .kitchen-ticket .kitchen-ticket-actions { align-content: space-between; min-width: 0; }
+    .kitchen-ticket .kitchen-ticket-actions .order-timer,
+    .kitchen-ticket .kitchen-ticket-actions .payment-button { grid-row: 2; min-height: 56px; }
+    .mt-foods { grid-column: 1 / -1; grid-row: 1; display: flex; min-width: 0; align-items: center; justify-content: center; position: relative; padding: 4px 0 20px; }
+    .mt-foods span { flex: 0 1 62px; min-width: 0; height: 92px; }
+    .mt-foods span:last-of-type { flex: 0 0 92px; }
+    .mt-foods img { width: 92px; height: 92px; max-width: none; object-fit: contain; filter: drop-shadow(-4px 4px 4px rgba(16,61,46,.3)); }
+    .mt-foods img.slide-enter { animation: none; }
+    .mt-foods b { position: absolute; bottom: 0; right: 0; padding: 3px 10px; border-radius: 999px; background: #ffd43b; color: #103d2e; font-family: "Lilita One", sans-serif; font-weight: 400; font-size: 15px; }
+    @media (min-width: 761px) {
+      .kitchen-ticket { grid-template-columns: minmax(0, 1fr) 360px; }
+    }
   </style>
   <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Caveat:wght@700&display=swap" rel="stylesheet">
 </head>
@@ -4307,6 +4323,25 @@
       document.getElementById("cashEntryModal").hidden = true;
       await loadFinance();
       showToast("Catatan buku kas diperbarui.");
+    };
+
+    /* ===== FOTO PORSI DI TIKET DAPUR ===== */
+    const mtBaseKitchen = renderKitchenOrders;
+    renderKitchenOrders = function () {
+      mtBaseKitchen();
+      document.querySelectorAll("#kitchenOrders .kitchen-ticket").forEach((ticket, i) => {
+        const slots = [];
+        kitchenOrders[i].items.forEach(item => {
+          const protein = macCheeseProteins.find(row => item.name.startsWith(`${row.prefix} — `));
+          if (protein) for (let n = 0; n < Number(item.quantity); n++) slots.push(protein.photoSlot);
+        });
+        if (!slots.length) return;
+        const foods = document.createElement("div");
+        foods.className = "mt-foods";
+        foods.innerHTML = slots.map(slot => `<span><img data-menu-photo-slot="${slot}" alt="" hidden></span>`).join("") + `<b>${slots.length} porsi</b>`;
+        ticket.querySelector(".kitchen-ticket-actions").prepend(foods);
+      });
+      renderMenuPhotos();
     };
 
     document.querySelectorAll("[data-page]").forEach(button => {
