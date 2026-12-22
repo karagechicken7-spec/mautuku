@@ -29,12 +29,12 @@
     button { cursor: pointer; }
     button:disabled { cursor: not-allowed; opacity: .48; }
     [hidden] { display: none !important; }
-    .app-shell { display: flex; width: 100%; max-width: 1540px; min-height: 100vh; min-height: 100dvh; flex-direction: column; overflow: visible; margin: 0 auto; padding: 18px 34px 16px; }
+    .app-shell { display: flex; width: 100%; max-width: 1540px; min-height: 100vh; min-height: 100dvh; flex-direction: column; overflow: visible; margin: 0 auto; padding: 8px 34px 8px; }
 
-    .topbar { display: flex; flex: 0 0 auto; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 15px; }
+    .topbar { display: flex; flex: 0 0 auto; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 6px; }
     .brand { display: flex; align-items: center; gap: 13px; }
-    .brand-mark { display: grid; width: 52px; height: 52px; place-items: center; overflow: hidden; border-radius: 17px; background: var(--red); box-shadow: 0 8px 18px rgba(197, 62, 48, .2); }
-    .brand-mark svg { width: 42px; height: 42px; }
+    .brand-mark { display: grid; width: 44px; height: 44px; place-items: center; overflow: hidden; border-radius: 14px; background: var(--red); box-shadow: 0 8px 18px rgba(197, 62, 48, .2); }
+    .brand-mark svg { width: 36px; height: 36px; }
     .brand-name { margin: 0; font-size: 19px; font-weight: 900; letter-spacing: -.65px; }
     .brand-tagline { margin: 3px 0 0; color: var(--muted); font-size: 11px; }
     .top-right { display: flex; align-items: center; gap: 13px; }
@@ -43,16 +43,16 @@
     .db-status.loading { border-color: #efdfb7; background: #fffaf0; color: #886714; }
     .db-status.error { border-color: #f0d1cb; background: #fff5f2; color: #a63e32; }
 
-    .hero { position: relative; display: flex; flex: 0 0 auto; min-height: 126px; align-items: center; justify-content: space-between; overflow: hidden; margin-bottom: 14px; padding: 21px 28px; border-radius: 21px; background: linear-gradient(112deg, #d9ef86 0%, #bde36c 49%, #328d61 49%, #176b48 100%); box-shadow: 0 14px 28px rgba(39, 114, 72, .14); }
-    .hero::after { position: absolute; top: -112px; right: 12%; width: 280px; height: 280px; border: 30px solid rgba(255,255,255,.16); border-radius: 50%; content: ""; }
+    .hero { position: relative; display: flex; flex: 0 0 auto; min-height: 90px; align-items: center; justify-content: space-between; overflow: hidden; margin-bottom: 6px; padding: 12px 22px; border-radius: 16px; background: linear-gradient(112deg, #d9ef86 0%, #bde36c 49%, #328d61 49%, #176b48 100%); box-shadow: 0 14px 28px rgba(39, 114, 72, .14); }
+    .hero::after { position: absolute; top: -88px; right: 12%; width: 220px; height: 220px; border: 24px solid rgba(255,255,255,.16); border-radius: 50%; content: ""; }
     .hero-copy { position: relative; z-index: 1; }
-    .hero-kicker { margin: 0 0 8px; color: #365b2d; font-size: 10px; font-weight: 850; letter-spacing: 1.4px; text-transform: uppercase; }
-    .hero h2 { max-width: 610px; margin: 0; color: #183b2b; font-size: clamp(24px, 3.2vw, 36px); font-weight: 900; letter-spacing: -1.35px; line-height: 1.08; }
-    .hero p:last-child { margin: 8px 0 0; color: #355a3b; font-size: 12px; }
-    .hero-stamp { position: relative; z-index: 1; display: grid; width: 88px; height: 88px; flex: 0 0 88px; place-items: center; margin-right: 35px; border: 1px solid rgba(255,255,255,.48); border-radius: 50%; background: rgba(255,255,255,.17); color: #f5ffe7; font-size: 12px; font-weight: 900; letter-spacing: 1px; text-align: center; transform: rotate(8deg); }
+    .hero-kicker { margin: 0 0 5px; color: #365b2d; font-size: 9px; font-weight: 850; letter-spacing: 1.2px; text-transform: uppercase; }
+    .hero h2 { max-width: 900px; margin: 0; color: #183b2b; font-size: clamp(18px, 2vw, 26px); font-weight: 900; letter-spacing: -.7px; line-height: 1.08; }
+    .hero p:last-child { margin: 5px 0 0; color: #355a3b; font-size: 11px; }
+    .hero-stamp { position: relative; z-index: 1; display: grid; width: 60px; height: 60px; flex: 0 0 60px; place-items: center; margin-right: 35px; border: 1px solid rgba(255,255,255,.48); border-radius: 50%; background: rgba(255,255,255,.17); color: #f5ffe7; font-size: 9px; font-weight: 900; letter-spacing: .8px; text-align: center; transform: rotate(8deg); }
 
-    .main-nav { display: flex; flex: 0 0 auto; gap: 7px; overflow-x: auto; margin-bottom: 14px; padding: 6px; border: 1px solid var(--line); border-radius: 15px; background: #fff; box-shadow: 0 4px 12px rgba(48,34,24,.025); }
-    .nav-button { display: flex; min-width: 118px; align-items: center; justify-content: center; gap: 9px; padding: 11px 16px; border: 0; border-radius: 11px; background: transparent; color: #756d66; font-size: 12px; font-weight: 800; transition: background .2s, color .2s, transform .2s; }
+    .main-nav { display: flex; flex: 0 0 auto; gap: 5px; overflow-x: auto; margin-bottom: 8px; padding: 3px; border: 1px solid var(--line); border-radius: 12px; background: #fff; box-shadow: 0 4px 12px rgba(48,34,24,.025); }
+    .nav-button { display: flex; min-width: 108px; align-items: center; justify-content: center; gap: 8px; padding: 7px 12px; border: 0; border-radius: 9px; background: transparent; color: #756d66; font-size: 11px; font-weight: 800; transition: background .2s, color .2s, transform .2s; }
     .nav-button:hover { background: #fff4e3; color: var(--red-dark); }
     .nav-button.active { background: var(--red); color: #fff; box-shadow: 0 5px 12px rgba(197, 62, 48, .19); }
     .nav-icon { display: inline-flex; width: 17px; height: 17px; align-items: center; justify-content: center; }
@@ -345,7 +345,7 @@
       .menu-admin-form .primary-button { grid-column: 1 / -1; }
     }
     @media (max-width: 760px) {
-      .app-shell { padding: 16px 13px 14px; }
+      .app-shell { padding: 10px 13px 10px; }
       .topbar { align-items: flex-start; }
       .brand-mark { width: 44px; height: 44px; border-radius: 14px; }
       .brand-mark svg { width: 36px; height: 36px; }
@@ -354,8 +354,8 @@
       .top-right { align-items: flex-end; flex-direction: column; gap: 5px; }
       .db-status { max-width: 170px; font-size: 9px; }
       .today-label { font-size: 9px; }
-      .hero { min-height: 122px; padding: 20px; border-radius: 17px; }
-      .hero-stamp { width: 66px; height: 66px; flex-basis: 66px; margin-right: 0; font-size: 9px; }
+      .hero { min-height: 94px; padding: 13px 16px; border-radius: 15px; }
+      .hero-stamp { width: 55px; height: 55px; flex-basis: 55px; margin-right: 0; font-size: 8px; }
       .main-nav { gap: 3px; padding: 4px; }
       .nav-button { min-width: 94px; gap: 6px; padding: 10px; font-size: 10px; }
       .cashier-grid { grid-template-columns: 1fr; }
@@ -381,7 +381,7 @@
     @media (max-width: 440px) {
       .hero { background: linear-gradient(115deg, #d9ef86, #bde36c 68%, #328d61 68%, #176b48); }
       .hero-stamp { width: 51px; height: 51px; flex-basis: 51px; font-size: 7px; }
-      .hero h2 { max-width: 250px; font-size: 25px; }
+      .hero h2 { max-width: 250px; font-size: clamp(18px, 5vw, 22px); }
       .menu-toolbar { flex-direction: column; }
       .select-field { max-width: none; }
       .kitchen-summary-head { align-items: flex-start; flex-direction: column; }
@@ -434,7 +434,7 @@
     <section class="hero">
       <div class="hero-copy">
         <p class="hero-kicker">Rasa segar, layanan sigap</p>
-        <h2>Diracik sepenuh hati.<br>Disajikan lebih rapi.</h2>
+        <h2>Diracik sepenuh hati. Disajikan lebih rapi.</h2>
         <p>Kasir, dapur, keuangan, laporan, dan menu dalam satu tempat.</p>
       </div>
       <div class="hero-stamp" aria-label="MAU TUKU">MAU<br>TUKU</div>
