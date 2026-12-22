@@ -60,7 +60,7 @@
     .page-view { animation: page-in .24s ease both; }
     @keyframes page-in { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
 
-    .cashier-grid { display: grid; grid-template-columns: minmax(0, 1fr) 350px; align-items: start; gap: 17px; }
+    .cashier-grid { display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(240px, .8fr) minmax(270px, 1fr); align-items: start; gap: 17px; }
     .panel { min-width: 0; border: 1px solid var(--line); border-radius: 18px; background: var(--paper); box-shadow: var(--shadow); }
     .panel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 15px; padding: 19px 20px 14px; }
     .panel-title { margin: 0; font-size: 16px; font-weight: 850; letter-spacing: -.4px; }
@@ -108,6 +108,12 @@
     .no-data { grid-column: 1 / -1; padding: 28px 12px; color: var(--muted); font-size: 12px; line-height: 1.6; text-align: center; }
 
     .cart-panel { position: sticky; top: 18px; overflow: hidden; }
+    .active-orders-panel { position: sticky; top: 18px; display: flex; max-height: calc(100vh - 300px); flex-direction: column; }
+    .active-orders-panel .order-list { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+    .active-orders-panel .order-card { grid-template-columns: minmax(0, 1fr); align-items: start; }
+    .active-orders-panel .order-card-right { width: 100%; min-width: 0; align-items: stretch; }
+    .active-orders-panel .order-card-time { text-align: left; }
+    .cashier-history { margin-top: 17px; }
     .cart-panel .panel-head { padding-bottom: 12px; }
     .cart-number { display: flex; align-items: center; justify-content: space-between; margin: 0 17px 12px; padding: 11px 12px; border-radius: 11px; background: #fff5e6; color: var(--muted); font-size: 10px; }
     .cart-number strong { color: #8e3c2f; font-size: 11px; }
@@ -136,8 +142,6 @@
     @keyframes refresh-spin { to { transform: rotate(360deg); } }
     .wide-button { width: calc(100% - 34px); margin: 0 17px 17px; }
 
-    .split-panels { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, .9fr); align-items: start; gap: 17px; margin-top: 18px; }
-    .split-panels > .panel:last-child { position: sticky; top: 18px; }
     .order-list { display: grid; gap: 10px; padding: 0 18px 18px; }
     .order-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 14px; border: 1px solid #eee7de; border-radius: 13px; background: #fffdfa; animation: page-in .2s ease both; }
     .order-card-id { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; color: var(--red-dark); font-size: 10px; font-weight: 900; letter-spacing: .5px; }
@@ -171,28 +175,42 @@
     .timing-option.selected { border-color: var(--green); background: #eff8ed; color: #17653f; box-shadow: 0 0 0 2px rgba(33,134,91,.08); }
     .timing-option input { accent-color: var(--green); }
     .timing-help { margin: 0 17px 12px; color: var(--muted); font-size: 9px; line-height: 1.45; }
-    #pageDapur .page-heading h2 { font-size: clamp(34px, 4vw, 48px); letter-spacing: -1.6px; }
-    #pageDapur .page-heading p { max-width: 900px; font-size: 16px; }
-    #pageDapur .page-heading .small-pill { padding: 10px 14px; font-size: 14px; }
-    #pageDapur > .panel > .panel-head { padding: 23px 24px 18px; }
-    #pageDapur .panel-title { font-size: 23px; }
-    #pageDapur .panel-description { font-size: 14px; }
-    #pageDapur .order-list { gap: 18px; padding: 0 24px 24px; }
-    .kitchen-ticket { grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 22px; padding: clamp(22px, 3vw, 34px); border-left: 9px solid #258557; border-radius: 18px; background: linear-gradient(120deg, #f3faed, #fff 70%); }
-    .kitchen-ticket .order-card-id { gap: 10px; color: #176b43; font-size: clamp(16px, 2vw, 21px); letter-spacing: 1px; }
-    .kitchen-ticket .order-number { padding: 11px 15px; border-radius: 13px; background: #176b43; color: #fff; font-size: clamp(34px, 4vw, 48px); letter-spacing: 1.6px; }
-    .kitchen-ticket .order-card-customer-label { margin-top: 20px; color: #637568; font-size: 14px; font-weight: 850; letter-spacing: 1.4px; text-transform: uppercase; }
-    .kitchen-ticket .order-card-customer { margin: 5px 0 21px; font-size: clamp(30px, 4.5vw, 52px); font-weight: 950; letter-spacing: -1.2px; line-height: 1.05; text-transform: uppercase; overflow-wrap: anywhere; }
-    .kitchen-status { display: inline-flex; margin-left: 0; padding: 8px 12px; border-radius: 999px; background: #edf7e4; color: #426d2d; font-size: 14px; font-weight: 850; letter-spacing: 0; }
-    .kitchen-item-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
-    .kitchen-item-row { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 14px; padding: 15px 17px; border: 1px solid #dfeadd; border-radius: 14px; background: #f7fbf5; }
-    .kitchen-item-quantity { color: #176b43; font-size: clamp(26px, 3.5vw, 39px); font-weight: 950; line-height: 1.12; white-space: nowrap; }
-    .kitchen-item-name { color: #1d2b22; font-size: clamp(22px, 3vw, 34px); font-weight: 900; line-height: 1.15; text-transform: uppercase; overflow-wrap: anywhere; }
-    .kitchen-ticket .order-card-time { margin-top: 20px; color: #637568; font-size: 14px; line-height: 1.5; text-align: left; }
-    .kitchen-ticket .order-card-right { min-width: 190px; align-items: flex-end; gap: 15px; }
-    .kitchen-ticket .order-card-total { font-size: clamp(25px, 3vw, 36px); }
-    .kitchen-ticket .payment-button { min-height: 58px; padding: 15px 18px; font-size: 15px; }
-    #pageDapur .subtle-empty { padding: 36px 16px; font-size: 18px; }
+    #pageDapur .page-heading h2 { font-size: clamp(30px, 3vw, 38px); letter-spacing: -1px; }
+    #pageDapur .page-heading p { max-width: 900px; font-size: 13px; }
+    #pageDapur .page-heading .small-pill { padding: 8px 11px; font-size: 12px; }
+    .kitchen-reminder { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; padding: 13px 16px; border: 1px solid #dfeadd; border-left: 4px solid #258557; border-radius: 13px; background: #fff; }
+    .kitchen-reminder-icon { display: grid; width: 34px; height: 34px; flex: 0 0 34px; place-items: center; border-radius: 10px; background: #edf7e4; color: #176b43; font-size: 17px; font-weight: 900; }
+    .kitchen-reminder-copy strong { display: block; color: #1d2b22; font-size: 13px; font-weight: 900; }
+    .kitchen-reminder-copy p { margin: 3px 0 0; color: #637568; font-size: 11px; line-height: 1.45; }
+    .kitchen-topping-summary { margin-bottom: 16px; padding: 17px 19px; border: 1px solid var(--line); border-radius: 16px; background: #fff; box-shadow: 0 8px 22px rgba(28, 62, 39, .045); }
+    .kitchen-summary-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+    .kitchen-summary-head h3 { margin: 0; color: #1d2b22; font-size: 15px; font-weight: 900; }
+    .kitchen-summary-head p { margin: 4px 0 0; color: var(--muted); font-size: 10px; }
+    .kitchen-topping-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    .kitchen-topping-card { display: flex; min-width: 0; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; border: 1px solid #e5ece3; border-top: 3px solid #258557; border-radius: 12px; background: #f9fbf7; }
+    .kitchen-topping-name { color: #405347; font-size: 12px; font-weight: 850; line-height: 1.3; }
+    .kitchen-topping-count { display: flex; flex: 0 0 auto; align-items: baseline; gap: 5px; }
+    .kitchen-topping-count strong { color: #176b43; font-size: 27px; font-weight: 950; line-height: 1; }
+    .kitchen-topping-count span { color: #748178; font-size: 10px; }
+    #pageDapur > .panel > .panel-head { padding: 19px 21px 14px; }
+    #pageDapur .panel-title { font-size: 18px; }
+    #pageDapur .panel-description { font-size: 11px; }
+    #pageDapur .order-list { gap: 12px; padding: 0 20px 20px; }
+    .kitchen-ticket { grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 18px; padding: clamp(18px, 2vw, 24px); border: 1px solid #e1ebe0; border-left: 5px solid #258557; border-radius: 16px; background: #fff; box-shadow: 0 8px 20px rgba(28, 62, 39, .05); }
+    .kitchen-ticket .order-card-id { gap: 9px; color: #176b43; font-size: 13px; letter-spacing: .5px; }
+    .kitchen-ticket .order-number { padding: 9px 13px; border-radius: 11px; background: #176b43; color: #fff; font-size: clamp(30px, 3vw, 40px); letter-spacing: 1.2px; }
+    .kitchen-ticket .order-card-customer-label { margin-top: 15px; color: #637568; font-size: 11px; font-weight: 850; letter-spacing: 1px; text-transform: uppercase; }
+    .kitchen-ticket .order-card-customer { margin: 5px 0 17px; font-size: clamp(25px, 3.2vw, 38px); font-weight: 950; letter-spacing: -.8px; line-height: 1.08; text-transform: uppercase; overflow-wrap: anywhere; }
+    .kitchen-status { display: inline-flex; margin-left: 0; padding: 6px 10px; border-radius: 999px; background: #edf7e4; color: #426d2d; font-size: 11px; font-weight: 850; letter-spacing: 0; }
+    .kitchen-item-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+    .kitchen-item-row { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 12px; padding: 12px 14px; border: 1px solid #e3ebe1; border-radius: 12px; background: #f8faf6; }
+    .kitchen-item-quantity { color: #176b43; font-size: clamp(23px, 2.5vw, 32px); font-weight: 950; line-height: 1.12; white-space: nowrap; }
+    .kitchen-item-name { color: #1d2b22; font-size: clamp(20px, 2.2vw, 28px); font-weight: 900; line-height: 1.18; text-transform: uppercase; overflow-wrap: anywhere; }
+    .kitchen-ticket .order-card-time { margin-top: 16px; color: #637568; font-size: 11px; line-height: 1.5; text-align: left; }
+    .kitchen-ticket .order-card-right { min-width: 180px; align-items: flex-end; gap: 12px; }
+    .kitchen-ticket .order-card-total { font-size: clamp(22px, 2.4vw, 30px); }
+    .kitchen-ticket .payment-button { min-height: 48px; padding: 12px 16px; font-size: 13px; }
+    #pageDapur .subtle-empty { padding: 28px 16px; font-size: 14px; }
 
     .page-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 15px; margin: 5px 0 17px; }
     .heading-actions { display: flex; align-items: center; gap: 9px; }
@@ -284,9 +302,13 @@
     .setup-sql { display: block; width: 100%; min-height: 260px; padding: 12px; resize: vertical; border: 1px solid var(--line); border-radius: 9px; background: #faf9f5; color: #443d35; font: 10px/1.5 ui-monospace, SFMono-Regular, Consolas, monospace; }
     .footer-note { margin-top: 19px; color: #a1988f; font-size: 9px; text-align: center; }
 
+    @media (max-width: 1199px) {
+      .cashier-grid { grid-template-columns: minmax(0, 1fr) 315px; }
+      .active-orders-panel { position: static; grid-column: 1 / -1; max-height: none; }
+      .active-orders-panel .order-list { overflow-y: visible; }
+    }
     @media (max-width: 1050px) {
       .app-shell { padding-right: 22px; padding-left: 22px; }
-      .cashier-grid { grid-template-columns: minmax(0, 1fr) 315px; }
       .food-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
       .stat-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
       .menu-admin-form { grid-template-columns: repeat(2, minmax(0,1fr)); }
@@ -307,9 +329,11 @@
       .main-nav { gap: 3px; padding: 4px; }
       .nav-button { min-width: 94px; gap: 6px; padding: 10px; font-size: 10px; }
       .cashier-grid { grid-template-columns: 1fr; }
-      .cart-panel { position: static; grid-row: 1; }
-      .split-panels, .page-grid { grid-template-columns: 1fr; }
-      .split-panels > .panel:last-child { position: static; }
+      .cart-panel, .active-orders-panel { position: static; grid-column: auto; max-height: none; }
+      .active-orders-panel .order-list { overflow-y: visible; }
+      .page-grid { grid-template-columns: 1fr; }
+      .kitchen-topping-card { align-items: flex-start; flex-direction: column; gap: 7px; padding: 10px; }
+      .kitchen-topping-count strong { font-size: 24px; }
       .cart-items { max-height: 240px; }
       .mentai-picker { grid-template-columns: repeat(2, minmax(0,1fr)); }
       .food-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
@@ -333,6 +357,11 @@
       .hero h2 { max-width: 250px; font-size: 25px; }
       .menu-toolbar { flex-direction: column; }
       .select-field { max-width: none; }
+      .kitchen-summary-head { align-items: flex-start; flex-direction: column; }
+      .kitchen-topping-grid { gap: 7px; }
+      .kitchen-topping-name { font-size: 10px; }
+      .kitchen-topping-count strong { font-size: 22px; }
+      .kitchen-ticket .order-card-customer { font-size: clamp(22px, 6vw, 30px); }
       .food-card { min-height: 190px; padding: 12px; }
       .food-card h4 { font-size: 15px; }
       .stat-grid { grid-template-columns: 1fr 1fr; }
@@ -443,19 +472,18 @@
             </div>
             <button class="primary-button wide-button" id="saveOrderButton" type="button" disabled>Simpan &amp; Bayar Awal</button>
           </aside>
-        </div>
 
-        <div class="split-panels">
-          <section class="panel">
+          <section class="panel active-orders-panel">
             <div class="panel-head"><div><h2 class="panel-title">Pesanan Aktif</h2><p class="panel-description">Pesanan tetap tampil sampai diserahkan ke customer, baik sudah dibayar maupun belum.</p></div><span class="small-pill" id="activeCount">0 aktif</span></div>
             <div class="order-list" id="activeOrders"></div>
           </section>
-          <section class="panel">
-            <div class="panel-head"><div><h2 class="panel-title">Riwayat Pesanan</h2><p class="panel-description">Lima transaksi terbaru.</p></div><span class="small-pill" id="historyCount">0 transaksi</span></div>
-            <div class="history-table-wrap" id="recentHistory"></div>
-            <div class="panel-action"><button class="secondary-button" type="button" data-page="riwayat">Lihat Riwayat Lengkap</button></div>
-          </section>
         </div>
+
+        <section class="panel cashier-history">
+          <div class="panel-head"><div><h2 class="panel-title">Riwayat Pesanan</h2><p class="panel-description">Lima transaksi terbaru.</p></div><span class="small-pill" id="historyCount">0 transaksi</span></div>
+          <div class="history-table-wrap" id="recentHistory"></div>
+          <div class="panel-action"><button class="secondary-button" type="button" data-page="riwayat">Lihat Riwayat Lengkap</button></div>
+        </section>
       </section>
 
       <section class="page-view" id="pageDapur" hidden>
@@ -463,6 +491,17 @@
           <div><h2>Antrean Dapur</h2><p>Pesanan Mac &amp; Cheese tampil berdasarkan nomor antrean dan diperbarui otomatis.</p></div>
           <div class="heading-actions"><span class="small-pill" id="kitchenCount">0 pesanan menunggu</span><button class="secondary-button refresh-button" type="button" data-refresh-page="dapur" aria-label="Muat ulang antrean dapur">Muat ulang</button></div>
         </div>
+        <aside class="kitchen-reminder" role="note">
+          <span class="kitchen-reminder-icon" aria-hidden="true">!</span>
+          <div class="kitchen-reminder-copy"><strong>Jangan lupa tulis nama</strong><p>Tulis nama customer dengan jelas pada kemasan agar pesanannya tidak tertukar.</p></div>
+        </aside>
+        <section class="kitchen-topping-summary" aria-labelledby="kitchenToppingTitle">
+          <div class="kitchen-summary-head">
+            <div><h3 id="kitchenToppingTitle">Rekap topping yang harus dibuat</h3><p>Jumlah porsi Mac &amp; Cheese yang masih menunggu di antrean.</p></div>
+            <span class="small-pill" id="kitchenToppingTotal">0 porsi</span>
+          </div>
+          <div class="kitchen-topping-grid" id="kitchenToppingSummary" aria-live="polite"></div>
+        </section>
         <section class="panel">
           <div class="panel-head"><div><h3 class="panel-title">Sedang disiapkan</h3><p class="panel-description">Tandai selesai setelah seluruh menu Mac &amp; Cheese pada pesanan siap.</p></div></div>
           <div class="order-list" id="kitchenOrders"></div>
@@ -900,7 +939,7 @@ on conflict (id) do update set
       "Coffee Series": "food-card--coffee"
     };
     const macCheeseProteins = [
-      { id: "smoked-beef", label: "Smoked Beef", prefix: "Mac & Cheese Smoke Beef" },
+      { id: "smoked-beef", label: "Smoked Beef", kitchenLabel: "Smoke Beef", prefix: "Mac & Cheese Smoke Beef" },
       { id: "chicken-patty", label: "Chicken Patty", prefix: "Mac & Cheese Chicken Patty" },
       { id: "beef-patty", label: "Beef Patty", prefix: "Mac & Cheese Beef Patty" }
     ];
@@ -1264,8 +1303,25 @@ on conflict (id) do update set
       }).join("");
     }
 
+    function renderKitchenToppingSummary() {
+      const totals = macCheeseProteins.map(protein => {
+        const quantity = kitchenOrders.reduce((total, order) => total + order.items.reduce((orderTotal, item) => {
+          return item.name.startsWith(`${protein.prefix} — `) ? orderTotal + (Number(item.quantity) || 0) : orderTotal;
+        }, 0), 0);
+        return { ...protein, quantity };
+      });
+      const totalPortions = totals.reduce((total, protein) => total + protein.quantity, 0);
+      document.getElementById("kitchenToppingTotal").textContent = `${totalPortions} porsi`;
+      document.getElementById("kitchenToppingSummary").innerHTML = totals.map(protein => `
+        <article class="kitchen-topping-card" aria-label="${escapeHtml(protein.kitchenLabel || protein.label)} ${protein.quantity} porsi">
+          <span class="kitchen-topping-name">${escapeHtml(protein.kitchenLabel || protein.label)}</span>
+          <span class="kitchen-topping-count"><strong>${protein.quantity}</strong><span>porsi</span></span>
+        </article>`).join("");
+    }
+
     function renderKitchenOrders() {
       document.getElementById("kitchenCount").textContent = `${kitchenOrders.length} pesanan menunggu`;
+      renderKitchenToppingSummary();
       const root = document.getElementById("kitchenOrders");
       if (!kitchenOrders.length) {
         root.innerHTML = '<div class="subtle-empty">Antrean Mac &amp; Cheese kosong.</div>';
