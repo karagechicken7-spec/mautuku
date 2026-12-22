@@ -423,7 +423,7 @@
 
         <div class="split-panels">
           <section class="panel">
-            <div class="panel-head"><div><h2 class="panel-title">Pesanan Aktif</h2><p class="panel-description">Pesanan tersimpan dan menunggu pembayaran.</p></div><span class="small-pill" id="activeCount">0 aktif</span></div>
+            <div class="panel-head"><div><h2 class="panel-title">Pesanan Aktif</h2><p class="panel-description">Pesanan tetap tampil sampai diserahkan ke customer, baik sudah dibayar maupun belum.</p></div><span class="small-pill" id="activeCount">0 aktif</span></div>
             <div class="order-list" id="activeOrders"></div>
           </section>
           <section class="panel">
@@ -535,7 +535,7 @@
 
       <section class="page-view" id="pageRiwayat" hidden>
         <div class="page-heading history-page-toolbar">
-          <div><h2>Riwayat Pesanan Lengkap</h2><p>Semua pesanan yang telah menerima pembayaran.</p></div>
+          <div><h2>Riwayat Pesanan Lengkap</h2><p>Semua pesanan yang telah dibayar dan diserahkan ke customer.</p></div>
           <div class="heading-actions"><button class="secondary-button refresh-button" type="button" data-refresh-page="riwayat" aria-label="Muat ulang riwayat pesanan">Muat ulang</button><button class="secondary-button" type="button" data-page="kasir">Kembali ke Kasir</button></div>
         </div>
         <section class="panel">
@@ -548,7 +548,7 @@
     <details class="setup-panel">
       <summary>Pengaturan Supabase dan SQL database</summary>
       <div class="setup-content">
-        <p>Jalankan seluruh SQL terbaru ini di Supabase Dashboard → SQL Editor → New query untuk memasang menu MAU TUKU dan antrean dapur. Pesanan lama tetap tersimpan; menu dimsum lama dinonaktifkan. Publishable key aman untuk browser, tetapi policy anonim membuat data POS dapat dibaca/diubah/dihapus pengguna publik. Untuk operasional dengan data sensitif, tambahkan autentikasi dan batasi policy.</p>
+        <p>Jalankan seluruh SQL terbaru ini di Supabase Dashboard → SQL Editor → New query untuk memasang menu MAU TUKU dan antrean dapur. Status pembayaran dan penyerahan dicatat terpisah; pesanan berbayar tetap aktif sampai diserahkan. Pesanan lama tetap tersimpan; menu dimsum lama dinonaktifkan. Publishable key aman untuk browser, tetapi policy anonim membuat data POS dapat dibaca/diubah/dihapus pengguna publik. Untuk operasional dengan data sensitif, tambahkan autentikasi dan batasi policy.</p>
         <button class="copy-sql" type="button" id="copySql">Salin SQL setup</button>
         <textarea class="setup-sql" id="setupSql" readonly aria-label="SQL Supabase"></textarea>
       </div>
@@ -606,6 +606,7 @@ create table if not exists public.orders (
   status text not null default 'active' check (status in ('active', 'completed', 'cancelled')),
   total integer not null default 0 check (total >= 0),
   payment_timing text not null default 'before',
+  handover_status text not null default 'pending',
   kitchen_status text not null default 'not_required',
   kitchen_completed_at timestamptz,
   payment_method text,
@@ -617,6 +618,8 @@ create table if not exists public.orders (
 
 alter table public.orders add column if not exists customer_name text not null default '';
 alter table public.orders add column if not exists payment_timing text not null default 'before';
+alter table public.orders add column if not exists handover_status text not null default 'handed_over';
+alter table public.orders alter column handover_status set default 'pending';
 alter table public.orders add column if not exists kitchen_status text not null default 'not_required';
 alter table public.orders add column if not exists kitchen_completed_at timestamptz;
 alter table public.orders add column if not exists payment_method text;
@@ -625,6 +628,12 @@ alter table public.orders add column if not exists change_amount integer not nul
 alter table public.orders add column if not exists paid_at timestamptz;
 alter table public.orders drop constraint if exists orders_status_check;
 alter table public.orders add constraint orders_status_check check (status in ('active', 'completed', 'cancelled'));
+update public.orders
+set handover_status = 'pending'
+where (status in ('active', 'cancelled') or kitchen_status = 'pending')
+  and handover_status = 'handed_over';
+alter table public.orders drop constraint if exists orders_handover_status_check;
+alter table public.orders add constraint orders_handover_status_check check (handover_status in ('pending', 'handed_over'));
 alter table public.orders drop constraint if exists orders_payment_timing_check;
 alter table public.orders add constraint orders_payment_timing_check check (payment_timing in ('before', 'after'));
 alter table public.orders drop constraint if exists orders_kitchen_status_check;
@@ -740,12 +749,13 @@ begin
     raise exception 'Ada menu yang tidak ditemukan atau sudah tidak aktif';
   end if;
 
-  insert into public.orders (customer_name, status, total, payment_timing, kitchen_status)
+  insert into public.orders (customer_name, status, total, payment_timing, handover_status, kitchen_status)
     values (
       trim(p_customer_name),
       'active',
       v_total,
       p_payment_timing,
+      'pending',
       case when exists (
         select 1
         from jsonb_array_elements(p_items) as x(item)
@@ -858,6 +868,7 @@ on conflict (id) do update set
     const pageNames = ["kasir", "dapur", "keuangan", "laporan", "menu", "riwayat"];
     let activeOrders = [];
     let kitchenOrders = [];
+    let paidOrders = [];
     let completedOrders = [];
     let todayMovements = [];
     let openingBalance = 0;
@@ -1153,8 +1164,8 @@ on conflict (id) do update set
     }
 
     async function loadOrders() {
-      const activeQuery = new URLSearchParams({ select: "id,customer_name,total,status,payment_timing,kitchen_status,created_at", status: "eq.active", order: "created_at.desc" });
-      const paidQuery = new URLSearchParams({ select: "id,customer_name,total,status,payment_timing,kitchen_status,payment_method,cash_received,change_amount,created_at,paid_at", status: "eq.completed", order: "created_at.desc" });
+      const activeQuery = new URLSearchParams({ select: "id,customer_name,total,status,payment_timing,handover_status,kitchen_status,created_at", status: "neq.cancelled", handover_status: "eq.pending", order: "created_at.desc" });
+      const paidQuery = new URLSearchParams({ select: "id,customer_name,total,status,payment_timing,handover_status,kitchen_status,payment_method,cash_received,change_amount,created_at,paid_at", status: "eq.completed", order: "created_at.desc" });
       const [activeRows, paidRows] = await Promise.all([
         supabaseRequest(`orders?${activeQuery.toString()}`),
         fetchAll(`orders?${paidQuery.toString()}`)
@@ -1164,7 +1175,8 @@ on conflict (id) do update set
         attachOrderItems(paidRows)
       ]);
       activeOrders = activeWithItems.filter(order => order.items.length > 0);
-      completedOrders = completedWithItems;
+      paidOrders = completedWithItems;
+      completedOrders = paidOrders.filter(order => order.handover_status === "handed_over");
       await loadKitchenQueue();
       renderActiveOrders();
       renderRecentHistory();
@@ -1177,16 +1189,24 @@ on conflict (id) do update set
       document.getElementById("activeCount").textContent = `${activeOrders.length} aktif`;
       const root = document.getElementById("activeOrders");
       if (!activeOrders.length) {
-        root.innerHTML = '<div class="subtle-empty">Belum ada pesanan menunggu pembayaran.</div>';
+        root.innerHTML = '<div class="subtle-empty">Tidak ada pesanan yang menunggu diserahkan ke customer.</div>';
         return;
       }
       root.innerHTML = activeOrders.map(order => {
         const detail = order.items.map(item => `${item.name} × ${item.quantity}`).join(" · ") || "Rincian belum tersedia";
-        const waitForKitchen = order.payment_timing === "after" && order.kitchen_status === "pending";
+        const isPaid = order.status === "completed";
+        const paymentStatus = isPaid
+          ? `Sudah dibayar${order.payment_method ? ` · ${methodName(order.payment_method)}` : ""}`
+          : "Belum dibayar";
+        const waitForKitchen = order.kitchen_status === "pending";
+        const waitForKitchenPayment = !isPaid && order.payment_timing === "after" && waitForKitchen;
+        const mainAction = isPaid
+          ? `<button class="primary-button payment-button" type="button" data-handover-order="${escapeHtml(order.id)}" ${waitForKitchen ? "disabled" : ""}>${waitForKitchen ? "Menunggu Dapur" : "Serahkan ke Customer"}</button>`
+          : `<button class="primary-button payment-button" type="button" data-pay-order="${escapeHtml(order.id)}" ${waitForKitchenPayment ? "disabled" : ""}>${waitForKitchenPayment ? "Bayar setelah siap" : "Terima Pembayaran"}</button>`;
         return `
           <article class="order-card">
             <div>
-              <div class="order-card-id"><span class="order-number">${orderNumber(order.id)}</span><span class="payment-tag">Belum dibayar</span><span class="kitchen-status">${order.payment_timing === "after" ? "Bayar di akhir" : "Bayar di awal"}</span></div>
+              <div class="order-card-id"><span class="order-number">${orderNumber(order.id)}</span><span class="payment-tag ${isPaid ? order.payment_method || "" : ""}">${paymentStatus}</span><span class="kitchen-status">${order.payment_timing === "after" ? "Bayar di akhir" : "Bayar di awal"}</span></div>
               <div class="order-card-customer">${escapeHtml(order.customer_name || "Customer")}</div>
               <div class="order-card-detail">${escapeHtml(detail)}</div>
               ${order.kitchen_status === "pending" ? '<div class="order-card-time"><span class="kitchen-status">Menunggu dapur</span></div>' : order.kitchen_status === "ready" ? '<div class="order-card-time"><span class="kitchen-status">Dapur selesai</span></div>' : ""}
@@ -1194,9 +1214,9 @@ on conflict (id) do update set
             </div>
             <div class="order-card-right">
               <div class="order-card-total">${rupiah(order.total)}</div>
-              <button class="primary-button payment-button" type="button" data-pay-order="${escapeHtml(order.id)}" ${waitForKitchen ? "disabled" : ""}>${waitForKitchen ? "Bayar setelah siap" : "Terima Pembayaran"}</button>
+              ${mainAction}
               <div class="order-card-actions">
-                <button class="danger-button payment-button" type="button" data-cancel-order="${escapeHtml(order.id)}">Batalkan</button>
+                ${isPaid ? "" : `<button class="danger-button payment-button" type="button" data-cancel-order="${escapeHtml(order.id)}">Batalkan</button>`}
                 <button class="danger-button payment-button" type="button" data-delete-active="${escapeHtml(order.id)}">Hapus permanen</button>
               </div>
             </div>
@@ -1269,7 +1289,7 @@ on conflict (id) do update set
     }
 
     function localTodayOrders() {
-      return completedOrders.filter(order => localDateKey(new Date(order.paid_at || order.created_at)) === todayKey);
+      return paidOrders.filter(order => localDateKey(new Date(order.paid_at || order.created_at)) === todayKey);
     }
 
     function financeTotals() {
@@ -1642,6 +1662,7 @@ on conflict (id) do update set
     async function cancelActiveOrder(orderId) {
       const order = activeOrders.find(row => String(row.id) === String(orderId));
       if (!order) throw new Error("Pesanan aktif tidak ditemukan.");
+      if (order.status !== "active") throw new Error("Pesanan yang sudah dibayar tidak bisa dibatalkan tanpa proses pengembalian dana.");
       const confirmed = window.confirm(`Batalkan pesanan ${orderNumber(order.id)} untuk ${order.customer_name || "Customer"}? Pesanan akan keluar dari daftar aktif dan antrean dapur, tetapi status batal tetap tercatat.`);
       if (!confirmed) return;
       const query = new URLSearchParams({ id: `eq.${order.id}`, status: "eq.active" });
@@ -1658,9 +1679,10 @@ on conflict (id) do update set
     async function deleteActiveOrder(orderId) {
       const order = activeOrders.find(row => String(row.id) === String(orderId));
       if (!order) throw new Error("Pesanan aktif tidak ditemukan.");
-      const confirmed = window.confirm(`Hapus permanen pesanan aktif ${orderNumber(order.id)} untuk ${order.customer_name || "Customer"}? Rincian pesanan juga akan dihapus dan tindakan ini tidak bisa dibatalkan.`);
+      const paidWarning = order.status === "completed" ? " Pesanan ini sudah dibayar dan akan dihapus dari laporan penjualan." : "";
+      const confirmed = window.confirm(`Hapus permanen pesanan ${orderNumber(order.id)} untuk ${order.customer_name || "Customer"}? Rincian pesanan juga akan dihapus dan tindakan ini tidak bisa dibatalkan.${paidWarning}`);
       if (!confirmed) return;
-      const query = new URLSearchParams({ id: `eq.${order.id}`, status: "eq.active" });
+      const query = new URLSearchParams({ id: `eq.${order.id}`, status: "neq.cancelled", handover_status: "eq.pending" });
       const rows = await supabaseRequest(`orders?${query.toString()}`, {
         method: "DELETE",
         headers: { Prefer: "return=representation" }
@@ -1670,12 +1692,34 @@ on conflict (id) do update set
       showToast(`Pesanan ${orderNumber(order.id)} dihapus permanen.`);
     }
 
+    async function handOverOrder(orderId) {
+      const order = activeOrders.find(row => String(row.id) === String(orderId));
+      if (!order || order.status !== "completed") throw new Error("Pesanan harus dibayar sebelum diserahkan.");
+      if (order.kitchen_status === "pending") throw new Error("Pesanan Mac & Cheese harus selesai dari dapur sebelum diserahkan.");
+      const confirmed = window.confirm(`Serahkan pesanan ${orderNumber(order.id)} untuk ${order.customer_name || "Customer"}? Pesanan akan dipindahkan ke riwayat.`);
+      if (!confirmed) return;
+      const query = new URLSearchParams({
+        id: `eq.${order.id}`,
+        status: "eq.completed",
+        handover_status: "eq.pending",
+        kitchen_status: "neq.pending"
+      });
+      const rows = await supabaseRequest(`orders?${query.toString()}`, {
+        method: "PATCH",
+        headers: { Prefer: "return=representation" },
+        body: JSON.stringify({ handover_status: "handed_over" })
+      });
+      if (!rows || !rows.length) throw new Error("Pesanan belum bisa diserahkan atau statusnya sudah berubah.");
+      await loadOrders();
+      showToast(`Pesanan ${orderNumber(order.id)} diserahkan ke customer.`);
+    }
+
     async function deleteHistoryOrder(orderId) {
       const order = completedOrders.find(row => String(row.id) === String(orderId));
       if (!order) throw new Error("Riwayat transaksi tidak ditemukan.");
       const confirmed = window.confirm(`Hapus permanen riwayat ${orderNumber(order.id)} untuk ${order.customer_name || "Customer"} senilai ${rupiah(order.total)}? Data ini juga akan dikeluarkan dari laporan penjualan dan tidak bisa dipulihkan.`);
       if (!confirmed) return;
-      const query = new URLSearchParams({ id: `eq.${order.id}`, status: "eq.completed" });
+      const query = new URLSearchParams({ id: `eq.${order.id}`, status: "eq.completed", handover_status: "eq.handed_over" });
       const rows = await supabaseRequest(`orders?${query.toString()}`, {
         method: "DELETE",
         headers: { Prefer: "return=representation" }
@@ -1712,7 +1756,7 @@ on conflict (id) do update set
       paymentOrderId = null;
       await loadOrders();
       await loadFinance();
-      showToast("Pembayaran diterima dan masuk ke riwayat.");
+      showToast("Pembayaran diterima. Pesanan tetap aktif sampai diserahkan ke customer.");
     }
 
     async function saveOpeningBalance() {
@@ -1855,6 +1899,8 @@ on conflict (id) do update set
     document.getElementById("saveOrderButton").addEventListener("click", () => runAction(saveOrder));
     document.querySelectorAll('input[name="paymentTiming"]').forEach(input => input.addEventListener("change", updatePaymentTiming));
     document.getElementById("activeOrders").addEventListener("click", event => {
+      const handoverButton = event.target.closest("[data-handover-order]");
+      if (handoverButton) return runAction(() => handOverOrder(handoverButton.dataset.handoverOrder));
       const cancelButton = event.target.closest("[data-cancel-order]");
       if (cancelButton) return runAction(() => cancelActiveOrder(cancelButton.dataset.cancelOrder));
       const deleteButton = event.target.closest("[data-delete-active]");
