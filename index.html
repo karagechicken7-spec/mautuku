@@ -1722,7 +1722,10 @@ on conflict (id) do update set
       const revenue = totals.cash + totals.qris;
       const net = revenue + totals.otherIncome - totals.expenses;
       const salesByMenu = new Map();
-      for (const order of totals.orders) {
+      const transactions = [...totals.orders].sort((a, b) => new Date(a.paid_at || a.created_at) - new Date(b.paid_at || b.created_at));
+      const cashOrders = totals.orders.filter(order => order.payment_method === "cash");
+      const qrisOrders = totals.orders.filter(order => order.payment_method === "qris");
+      for (const order of transactions) {
         for (const item of order.items || []) {
           const current = salesByMenu.get(item.name) || { quantity: 0, revenue: 0 };
           current.quantity += Number(item.quantity) || 0;
@@ -1731,6 +1734,9 @@ on conflict (id) do update set
         }
       }
       const ranked = [...salesByMenu.entries()].sort((a, b) => b[1].quantity - a[1].quantity || b[1].revenue - a[1].revenue);
+      const unitsSold = ranked.reduce((sum, [, data]) => sum + data.quantity, 0);
+      const cashBalance = openingBalance + totals.cash + totals.cashIncome - totals.cashExpenses;
+      const percentage = amount => revenue ? `${Math.round(amount / revenue * 100)}%` : "0%";
       const dateLabel = new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "long", year: "numeric" }).format(new Date());
       const pageWidth = 595;
       const pageHeight = 842;
@@ -1744,6 +1750,10 @@ on conflict (id) do update set
       const drawText = (x, y, value, size, color, bold = false) => {
         stream += `BT /${bold ? "F2" : "F1"} ${size} Tf ${color} rg 1 0 0 1 ${x} ${pageHeight - y} Tm (${escapePdf(value)}) Tj ET\n`;
       };
+      const drawRightText = (rightX, y, value, size, color, bold = false) => {
+        const text = pdfText(value);
+        drawText(rightX - text.length * size * 0.52, y, text, size, color, bold);
+      };
       const fillRect = (x, y, width, height, color) => {
         stream += `${color} rg ${x} ${pageHeight - y - height} ${width} ${height} re f\n`;
       };
@@ -1751,36 +1761,42 @@ on conflict (id) do update set
         stream += `${color} RG 0.6 w ${x1} ${pageHeight - y1} m ${x2} ${pageHeight - y2} l S\n`;
       };
       const closePage = () => {
-        drawLine(left, 806, pageWidth - left, 806, "0.86 0.90 0.84");
-        drawText(left, 824, "MAU TUKU | Laporan operasional harian", 8, "0.43 0.50 0.44");
-        drawText(pageWidth - 94, 824, `Halaman ${pageNumber}`, 8, "0.43 0.50 0.44");
+        drawLine(left, 806, pageWidth - left, 806, "0.12 0.42 0.29");
+        fillRect(left, 806, 46, 2, "0.83 0.91 0.43");
+        drawText(left, 824, "MAU TUKU | LAPORAN OPERASIONAL HARIAN", 8, "0.25 0.36 0.28", true);
+        drawRightText(pageWidth - left, 824, `HALAMAN ${pageNumber}`, 8, "0.25 0.36 0.28", true);
         pageStreams.push(stream);
         stream = "";
       };
       const startPage = () => {
         if (stream) closePage();
         pageNumber += 1;
-        fillRect(0, 0, pageWidth, 94, "0.09 0.35 0.23");
-        drawText(left, 36, "MAU TUKU", 19, "1 1 1", true);
-        drawText(left, 57, "LAPORAN HARIAN - PENJUALAN & KEUANGAN", 9, "0.88 0.94 0.78", true);
-        drawText(left, 78, dateLabel, 9, "1 1 1");
-        drawText(pageWidth - 94, 36, `HALAMAN ${pageNumber}`, 8, "0.88 0.94 0.78", true);
-        cursorY = 112;
+        fillRect(0, 0, pageWidth, 102, "0.06 0.26 0.18");
+        fillRect(0, 96, pageWidth, 6, "0.83 0.91 0.43");
+        drawText(left, 37, "MAU TUKU", 21, "1 1 1", true);
+        drawText(left, 59, "LAPORAN PENJUALAN & KEUANGAN", 9, "0.88 0.94 0.78", true);
+        drawText(left, 80, dateLabel, 9, "1 1 1");
+        fillRect(pageWidth - 133, 20, 91, 48, "0.83 0.91 0.43");
+        drawText(pageWidth - 120, 40, "LAPORAN", 9, "0.06 0.26 0.18", true);
+        drawText(pageWidth - 120, 56, `HAL. ${pageNumber}`, 8, "0.12 0.42 0.29", true);
+        cursorY = 119;
       };
       const drawSection = title => {
         if (cursorY + 27 > 790) startPage();
-        drawText(left, cursorY + 11, title, 9, "0.10 0.31 0.21", true);
-        drawLine(left, cursorY + 17, pageWidth - left, cursorY + 17, "0.80 0.86 0.78");
-        cursorY += 25;
+        fillRect(left, cursorY, contentWidth, 22, "0.86 0.93 0.61");
+        fillRect(left, cursorY, 5, 22, "0.06 0.26 0.18");
+        drawText(left + 13, cursorY + 15, title, 9, "0.06 0.26 0.18", true);
+        cursorY += 27;
       };
-      const drawTable = (title, headings, rows, widths) => {
+      const drawTable = (title, headings, rows, widths, rightAlignColumns = []) => {
         if (cursorY + 49 > 790) startPage();
         drawSection(title);
         const drawHeader = () => {
-          fillRect(left, cursorY, contentWidth, 24, "0.12 0.42 0.29");
+          fillRect(left, cursorY, contentWidth, 24, "0.08 0.31 0.21");
+          fillRect(left, cursorY, contentWidth, 3, "0.83 0.91 0.43");
           let x = left;
           headings.forEach((heading, index) => {
-            drawText(x + 8, cursorY + 16, heading, 8, "1 1 1", true);
+            drawText(x + 8, cursorY + 17, heading, 7.5, "1 1 1", true);
             x += widths[index];
           });
           cursorY += 24;
@@ -1802,11 +1818,18 @@ on conflict (id) do update set
             const availableLines = Math.max(1, Math.floor((790 - cursorY - 12) / 10));
             const chunkLines = Math.min(lineCount - lineOffset, availableLines);
             const rowHeight = Math.max(24, chunkLines * 10 + 12);
-            fillRect(left, cursorY, contentWidth, rowHeight, rowIndex % 2 ? "0.97 0.98 0.96" : "1 1 1");
+            const firstMenuRow = title.includes("PER MENU") && rowIndex === 0;
+            fillRect(left, cursorY, contentWidth, rowHeight, firstMenuRow ? "0.87 0.93 0.65" : rowIndex % 2 ? "0.95 0.97 0.92" : "1 1 1");
             let x = left;
             wrapped.forEach((lines, index) => {
               lines.slice(lineOffset, lineOffset + chunkLines).forEach((line, lineIndex) => {
-                drawText(x + 8, cursorY + 15 + lineIndex * 10, line, 8, "0.20 0.27 0.22", index === 0 && title.includes("TOP PICK"));
+                const y = cursorY + 15 + lineIndex * 10;
+                const bold = index === 0 && (title.includes("PER MENU") || title.includes("TRANSAKSI"));
+                if (rightAlignColumns.includes(index)) {
+                  drawRightText(x + widths[index] - 8, y, line, 8, "0.16 0.25 0.19", bold);
+                } else {
+                  drawText(x + 8, y, line, 8, "0.16 0.25 0.19", bold);
+                }
               });
               x += widths[index];
             });
@@ -1825,52 +1848,77 @@ on conflict (id) do update set
 
       startPage();
       const summaryCards = [
-        ["TOTAL PENJUALAN", rupiah(revenue), "0.94 0.97 0.90"],
-        ["HASIL BERSIH", rupiah(net), "0.99 0.97 0.88"],
-        ["SALDO KASIR", rupiah(openingBalance + totals.cash + totals.cashIncome - totals.cashExpenses), "0.94 0.97 0.90"],
-        ["JUMLAH TRANSAKSI", String(totals.orders.length), "0.97 0.98 0.96"]
+        ["TOTAL PENJUALAN", rupiah(revenue), "0.06 0.26 0.18", "1 1 1"],
+        ["HASIL BERSIH", rupiah(net), "0.83 0.91 0.43", "0.06 0.26 0.18"],
+        ["SALDO KAS TUNAI", rupiah(cashBalance), "0.12 0.42 0.29", "1 1 1"],
+        ["TRANSAKSI SELESAI", String(totals.orders.length), "0.74 0.85 0.29", "0.06 0.26 0.18"],
+        ["RATA-RATA / TRANSAKSI", rupiah(totals.orders.length ? Math.round(revenue / totals.orders.length) : 0), "0.08 0.31 0.21", "1 1 1"],
+        ["PORSI TERJUAL", String(unitsSold), "0.12 0.42 0.29", "1 1 1"]
       ];
-      const cardWidth = 250;
-      const cardGap = 11;
-      summaryCards.forEach(([label, value, color], index) => {
-        const column = index % 2;
-        const row = Math.floor(index / 2);
+      const cardGap = 9;
+      const cardWidth = (contentWidth - cardGap * 2) / 3;
+      summaryCards.forEach(([label, value, background, foreground], index) => {
+        const column = index % 3;
+        const row = Math.floor(index / 3);
         const x = left + column * (cardWidth + cardGap);
-        const y = cursorY + row * 64;
-        fillRect(x, y, cardWidth, 56, color);
-        drawText(x + 12, y + 20, label, 8, "0.39 0.47 0.40", true);
-        drawText(x + 12, y + 42, value, 13, "0.10 0.31 0.21", true);
+        const y = cursorY + row * 63;
+        fillRect(x, y, cardWidth, 54, background);
+        fillRect(x, y, 4, 54, "0.83 0.91 0.43");
+        drawText(x + 12, y + 19, label, 7, foreground, true);
+        drawText(x + 12, y + 41, value, 11, foreground, true);
       });
-      cursorY += 140;
-      drawTable("RINGKASAN KEUANGAN", ["RINCIAN", "NILAI"], [
-        ["Penjualan tunai", rupiah(totals.cash)],
-        ["Penjualan QRIS", rupiah(totals.qris)],
-        ["Pemasukan lain", rupiah(totals.otherIncome)],
-        ["Pemasukan lain - tunai", rupiah(totals.cashIncome)],
-        ["Pemasukan lain - QRIS", rupiah(totals.otherIncome - totals.cashIncome)],
-        ["Pengeluaran", rupiah(totals.expenses)],
-        ["Pengeluaran - tunai", rupiah(totals.cashExpenses)],
-        ["Pengeluaran - QRIS", rupiah(totals.qrisExpenses)],
-        ["Saldo awal kasir", rupiah(openingBalance)],
-        ["Saldo kasir saat ini", rupiah(openingBalance + totals.cash + totals.cashIncome - totals.cashExpenses)],
-        ["Hasil bersih", rupiah(net)]
-      ], [345, 166]);
-      drawTable("ANALISIS TOP PICK MENU", ["MENU", "PAKET", "PENJUALAN"], ranked.length
-        ? ranked.map(([name, data], index) => [`${String(index + 1).padStart(2, "0")} - ${name}`, String(data.quantity), rupiah(data.revenue)])
-        : [["Belum ada menu terjual hari ini.", "-", "-"]],
-      [315, 75, 121]);
-      drawTable("TRANSAKSI HARI INI", ["NOMOR", "WAKTU", "CUSTOMER", "METODE", "TOTAL"], totals.orders.length
-        ? totals.orders.map(order => [orderNumber(order.id), dateTime(order.paid_at || order.created_at), order.customer_name || "Customer", methodName(order.payment_method), rupiah(order.total)])
-        : [["-", "-", "Belum ada transaksi selesai hari ini.", "-", "-"]],
-      [67, 106, 142, 84, 112]);
-      drawTable("CATATAN PEMASUKAN & PENGELUARAN", ["JENIS", "KETERANGAN", "METODE", "NOMINAL"], todayMovements.length
-        ? todayMovements.map(row => [row.kind === "expense" ? "Pengeluaran" : "Pemasukan lain", row.description, methodName(row.payment_method), `${row.kind === "expense" ? "-" : "+"}${rupiah(row.amount)}`])
-        : [["-", "Belum ada catatan transaksi lain hari ini.", "-", "-"]],
-      [104, 221, 80, 106]);
+      cursorY += 126;
+      drawTable("RINGKASAN KAS & PEMBAYARAN", ["KOMPONEN", "FREKUENSI / KOMPOSISI", "NILAI"], [
+        ["Penjualan tunai", `${cashOrders.length} transaksi / ${percentage(totals.cash)} omzet`, rupiah(totals.cash)],
+        ["Penjualan QRIS", `${qrisOrders.length} transaksi / ${percentage(totals.qris)} omzet`, rupiah(totals.qris)],
+        ["Total penjualan", `${totals.orders.length} transaksi`, rupiah(revenue)],
+        ["Pemasukan lain - tunai", "Di luar transaksi menu", rupiah(totals.cashIncome)],
+        ["Pemasukan lain - QRIS", "Di luar transaksi menu", rupiah(totals.otherIncome - totals.cashIncome)],
+        ["Pengeluaran tunai", "Dipotong dari saldo kas", rupiah(totals.cashExpenses)],
+        ["Pengeluaran QRIS", "Dicatat sesuai metode bayar", rupiah(totals.qrisExpenses)],
+        ["Saldo awal kasir", "Modal awal hari ini", rupiah(openingBalance)],
+        ["Perkiraan saldo kas tunai", "Saldo awal + pemasukan tunai - pengeluaran tunai", rupiah(cashBalance)],
+        ["Hasil bersih operasional", "Penjualan + pemasukan lain - pengeluaran", rupiah(net)]
+      ], [222, 187, 102], [2]);
+
+      drawTable("RINCIAN PENJUALAN PER MENU", ["MENU", "PORSI", "HARGA RATA-RATA", "OMZET", "KONTRIBUSI"], ranked.length
+        ? ranked.map(([name, data], index) => [
+          `${String(index + 1).padStart(2, "0")} - ${name}`,
+          String(data.quantity),
+          rupiah(data.quantity ? Math.round(data.revenue / data.quantity) : 0),
+          rupiah(data.revenue),
+          percentage(data.revenue)
+        ])
+        : [["Belum ada menu terjual hari ini.", "-", "-", "-", "0%"]],
+      [203, 48, 101, 98, 61], [1, 2, 3, 4]);
+
+      const transactionRows = transactions.length
+        ? transactions.map(order => {
+          const items = order.items || [];
+          const itemSummary = items.map(item => `${Number(item.quantity) || 0}x ${item.name}`).join(" | ") || "Rincian menu tidak tersedia";
+          const quantity = items.reduce((sum, item) => sum + (Number(item.quantity) || 0), 0);
+          const paidTime = new Intl.DateTimeFormat("id-ID", { hour: "2-digit", minute: "2-digit" }).format(new Date(order.paid_at || order.created_at));
+          const timing = order.payment_timing === "after" ? "Akhir" : "Awal";
+          return [orderNumber(order.id), paidTime, order.customer_name || "Customer", itemSummary, String(quantity), `${methodName(order.payment_method)} / ${timing}`, rupiah(order.total)];
+        })
+        : [["-", "-", "-", "Belum ada transaksi selesai hari ini.", "-", "-", "-"]];
+      drawTable("RINCIAN TRANSAKSI & ITEM", ["NO. NOTA", "JAM", "CUSTOMER", "ITEM / QTY", "QTY", "METODE / WAKTU", "TOTAL"], transactionRows,
+      [64, 42, 84, 138, 35, 77, 71], [4, 6]);
+
+      const movements = [...todayMovements].sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+      const movementRows = movements.length
+        ? movements.map(row => {
+          const time = new Intl.DateTimeFormat("id-ID", { hour: "2-digit", minute: "2-digit" }).format(new Date(row.created_at));
+          const amount = `${row.kind === "expense" ? "-" : "+"}${rupiah(row.amount)}`;
+          return [row.kind === "expense" ? "Pengeluaran" : "Pemasukan lain", time, row.description, methodName(row.payment_method), amount];
+        })
+        : [["-", "-", "Belum ada pemasukan atau pengeluaran lain hari ini.", "-", "-"]];
+      drawTable("CATATAN ARUS KAS LAINNYA", ["JENIS", "JAM", "KETERANGAN", "METODE", "NOMINAL"], movementRows,
+      [92, 45, 215, 69, 90], [4]);
       closePage();
 
       const pdf = makePdfDocument(pageStreams, pageWidth, pageHeight);
-      downloadPdfFile(pdf, `laporan-mautuku-${todayKey}.pdf`, "Laporan penjualan dan keuangan PDF berhasil diunduh.");
+      downloadPdfFile(pdf, `laporan-mautuku-${todayKey}.pdf`, "Laporan harian detail berhasil diunduh sebagai PDF.");
     }
 
     function downloadReceiptPdf(orderId) {
