@@ -1145,6 +1145,33 @@
       .mt-sim-bowl { width: min(86vw, 360px); }
       .mt-sim-panel { margin: 12px; padding: 18px; }
     }
+      .mt-k-cart { position: fixed; top: 14px; right: 14px; z-index: 3; padding: 12px 18px; border: 0; border-radius: 14px; background: #ffd43b; color: #103d2e; font-size: 20px; font-weight: 800; box-shadow: 0 5px 0 #0b3b28; }
+    .mt-k-sheet { position: fixed; inset: 0; z-index: 4; overflow-y: auto; padding: 20px; background: #fffdf3; }
+    .mt-k-box { max-width: 850px; margin: auto; }
+    .mt-k-box h2 { font-family: "Lilita One", sans-serif; font-weight: 400; color: #103d2e; }
+    .mt-k-line { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid #dfe9df; font-weight: 700; }
+    .mt-k-btn { min-height: 48px; margin: 4px; padding: 10px 18px; border: 2px solid #176b48; border-radius: 12px; background: #fff; color: #103d2e; font-weight: 800; }
+    .mt-k-btn.main { background: #176b48; color: #fff; }
+    #pageSimulator .order-menu-panel { display: block; overflow: visible; }
+    .mt-k-qris { display: block; max-width: min(320px, 100%); margin: 14px auto; }
+      .mt-k .mt-k-sheet { padding: 14px; background: rgba(16,61,46,.75); }
+    .mt-k .modal { width: min(760px, 100%); margin: auto; animation: none; }
+    .mt-k .payment-modal .modal-head h3, .mt-k .payment-change-modal .modal-head h3 { font-size: 28px; }
+    .mt-k .modal-head p { font-size: 16px; }
+    .mt-k .close-button { width: 46px; height: 46px; flex-basis: 46px; font-size: 28px; }
+    .mt-k label.field-label { font-size: 20px; }
+    .mt-k input.field { min-height: 62px; font-size: 22px; }
+    .mt-k .mt-k-line { font-size: 19px; padding: 14px 0; }
+    .mt-k .mt-k-line button { min-width: 50px; min-height: 50px; margin: 0 8px; border: 2px solid #176b48; border-radius: 8px; background: #d3ed83; color: #173a2a; font-size: 24px; font-weight: 900; }
+    .mt-k .mt-k-big { width: 100%; min-height: 62px; margin-top: 16px; font-size: 20px; }
+    .mt-k .payment-modal .payment-total { margin: 18px 0 0; font-size: 20px; }
+    .mt-k .payment-modal .payment-total strong { font-size: 32px; }
+    .mt-k .payment-modal .method-option { min-height: 110px; font-size: 28px; }
+    .mt-k .payment-modal .method-option:hover, .mt-k .payment-modal .method-option:active { background: #176b48; color: #fff; }
+    .mt-k .order-menu-panel h3 { font-size: 20px; }
+    .mt-k .order-menu-panel .food-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .mt-k .change-result { font-size: 20px; text-align: center; padding: 20px; }
+    .mt-k .change-result p { color: #fff; }
   </style>
   <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Caveat:wght@700&display=swap" rel="stylesheet">
 </head>
@@ -2255,7 +2282,7 @@
       const query = new URLSearchParams({ select: `id,customer_name,${notesColumn}total,status,payment_timing,kitchen_status,created_at`, kitchen_status: "eq.pending", status: "neq.cancelled", order: "created_at.asc" });
       const rows = await requestOrderRows(query);
       const orders = await attachOrderItems(rows);
-      kitchenOrders = orders.filter(order => order.items.some(item => item.name.startsWith("Mac & Cheese")));
+      kitchenOrders = orders.filter(order => !(order.payment_timing === "before" && order.status === "active") && order.items.some(item => item.name.startsWith("Mac & Cheese")));
       renderKitchenOrders();
       updateDatabaseStatus();
     }
@@ -4643,11 +4670,11 @@
         <h3>Seberapa pedas?</h3>
         <div>${["Tidak Pedas", "Sedang", "Pedas"].map(level => chip("spice", level, level)).join("")}</div>
         <footer><span>HARGA<strong>${variant ? rupiah(variant.price) : "Rp ?"}</strong></span>
-          <button type="button" data-order ${variant ? "" : "disabled"}>Pesan ini →</button>
+          <button type="button" data-order ${variant ? "" : "disabled"}>+ Keranjang</button>
           <button type="button" data-reset>↻ Ulang</button></footer>`;
 
-      const custom = !protein && mtSimPhotos[mtPick.sauce];
-      const photo = protein ? displayPhotos.find(row => row.slot === protein.photoSlot) : custom || mtSimPhotos.plain;
+      const custom = mtSimPhotos[mtPick.sauce];
+      const photo = custom || mtSimPhotos.plain;
       const image = mtSim.querySelector("img");
       const fallback = mtSim.querySelector("b");
       const key = photo ? photo.url : "";
@@ -4688,7 +4715,7 @@
       if ("reset" in button.dataset) Object.assign(mtPick, { sauce: "", topping: "", spice: "Tidak Pedas" });
       if ("order" in button.dataset) {
         const variant = mtVariant(macCheeseProteins.find(row => row.id === mtPick.topping), mtPick.sauce);
-        if (variant && addToCart(variant.id, mtPick.spice)) {
+        if (variant && mtKioskAdd(variant.id, mtPick.spice)) {
           switchPage("kasir");
           openNewOrderModal();
         }
@@ -4750,6 +4777,272 @@
       await mtPhotosBeforeSim();
       await mtLoadSim();
     };
+
+    /* ===== SELF SERVICE ===== */
+    const mtKiosk = new Map();
+    let mtView = "", mtName = "", mtDone = null, mtSending = false, mtTimer;
+    mtSim.insertAdjacentHTML("beforeend", `<div class="mt-k"><button type="button" class="mt-k-cart" data-k="cart"></button><div class="mt-k-sheet" hidden></div></div>`);
+    const mtK = mtSim.querySelector(".mt-k");
+    const mtSheet = mtK.querySelector(".mt-k-sheet");
+    const mtEntries = () => [...mtKiosk].map(([key, qty]) => ({ key, ...cartEntry(key, qty) }));
+    const mtTotal = () => mtEntries().reduce((sum, e) => sum + e.item.price * e.quantity, 0);
+
+    function mtKioskAdd(id, spice = "") {
+      const topping = toppingIdForMenuItem(id);
+      if (topping) {
+        const used = mtEntries().filter(e => toppingIdForMenuItem(e.id) === topping).reduce((n, e) => n + e.quantity, 0);
+        const left = toppingStock.get(topping)?.remaining;
+        if (toppingUnavailable(topping) || (left !== null && used >= left)) return showToast("Maaf, stok topping tidak cukup.");
+      }
+      const key = `${id}::${spice}`;
+      mtKiosk.set(key, (mtKiosk.get(key) || 0) + 1);
+      if (spice) { Object.assign(mtPick, { sauce: "", topping: "", spice: "Tidak Pedas" }); mtSimRender(); }
+      mtKioskDraw();
+      showToast("Masuk keranjang!");
+    }
+
+    function mtKioskDraw() {
+      const count = [...mtKiosk.values()].reduce((a, b) => a + b, 0);
+      mtK.querySelector(".mt-k-cart").textContent = `🛒 ${count}`;
+      mtSheet.hidden = !mtView;
+      if (!mtView) return;
+      const scroll = mtSheet.scrollTop;
+      const btn = (k, label, main = "") => `<button type="button" class="mt-k-btn ${main}" data-k="${k}">${label}</button>`;
+      let html = "";
+      if (mtView === "cart") {
+        const drinks = Object.entries(mtDrinkTypes).map(([category, type]) => {
+          const items = menu.filter(item => item.category === category);
+          return items.length ? `<h3>${type.label}</h3><div class="food-grid">${items.map(addFoodCard).join("")}</div>` : "";
+        }).join("");
+        html = `${btn("close", "← Racik lagi")}<h2>Keranjangmu</h2>
+          ${mtEntries().map(e => `<div class="mt-k-line"><span>${escapeHtml(e.name)}<br>${rupiah(e.item.price * e.quantity)}</span><span><button type="button" class="mt-k-btn" data-key="${escapeHtml(e.key)}" data-d="-1">−</button>${e.quantity}<button type="button" class="mt-k-btn" data-key="${escapeHtml(e.key)}" data-d="1">+</button></span></div>`).join("") || "<p>Keranjang masih kosong.</p>"}
+          <h2>Tambah minuman</h2><div class="order-menu-panel">${drinks}</div>
+          <h2>Total ${rupiah(mtTotal())}</h2>
+          <input class="field" id="mtKName" maxlength="60" placeholder="Tulis namamu" autocomplete="off" value="${escapeHtml(mtName)}">
+          <p>${btn("pay", "Bayar", "main")}</p>`;
+      } else if (mtView === "pay") {
+        html = `${btn("cart", "← Kembali")}<h2>Total ${rupiah(mtTotal())}</h2><p>Mau bayar pakai apa?</p>${btn("Cash", "Cash", "main")}${btn("QRIS", "QRIS", "main")}`;
+      } else {
+        html = `<h2>Pesanan ${mtDone.number} tersimpan!</h2><h2>${rupiah(mtDone.total)}</h2>
+          ${mtDone.method === "QRIS"
+            ? `<img class="mt-k-qris" alt="Kode QRIS" src="${SUPABASE_URL}/storage/v1/object/public/${DISPLAY_BUCKET}/qris.png" onerror="this.remove()"><p>Scan QRIS, lalu tunjukkan bukti bayarnya ke kasir.</p>`
+            : "<p>Silakan bayar tunai di kasir.</p>"}
+          ${btn("new", "Selesai", "main")}`;
+      }
+      mtSheet.innerHTML = `<div class="mt-k-box">${html}</div>`;
+      mtSheet.querySelectorAll("[data-cart-add]").forEach(card => {
+        const item = menu.find(row => row.id === card.dataset.cartAdd);
+        const flavor = mtFlavors.find(([pattern]) => pattern.test(item.name));
+        card.classList.add("mt-drink");
+        card.style.backgroundColor = flavor ? flavor[1] : mtDrinkTypes[item.category].color;
+        const image = document.createElement("img");
+        image.alt = "";
+        image.hidden = true;
+        card.append(image);
+        mtShowPhoto(image, item.category);
+      });
+      mtSheet.scrollTop = scroll;
+    }
+
+    function mtKioskReset() {
+      clearTimeout(mtTimer);
+      mtView = ""; mtName = ""; mtDone = null;
+      mtKioskDraw();
+    }
+
+    async function mtKioskPay(method) {
+      if (mtSending || !mtKiosk.size) return;
+      mtSending = true;
+      try {
+        const payload = {
+          p_customer_name: `${mtName} · ${method}`,
+          p_items: mtEntries().map(e => ({ menu_item_id: e.id, item_name: e.name, quantity: e.quantity })),
+          p_payment_timing: "before"
+        };
+        if (kitchenNotesAvailable) payload.p_kitchen_notes = "Self-service";
+        const total = mtTotal();
+        const result = await supabaseRequest("rpc/create_pos_order", { method: "POST", headers: { Prefer: "return=representation" }, body: JSON.stringify(payload) });
+        const created = Array.isArray(result) ? result[0] : result;
+        if (!created?.id) throw new Error("Nomor pesanan tidak diterima.");
+        mtKiosk.clear();
+        mtDone = { number: orderNumber(created.id), total, method };
+        mtView = "done";
+        mtKioskDraw();
+        mtTimer = setTimeout(mtKioskReset, 30000);
+        loadToppingStock().catch(console.error);
+      } catch (error) {
+        reportError(error, "Pesanan gagal, panggil kasir");
+      } finally {
+        mtSending = false;
+      }
+    }
+
+    mtK.addEventListener("input", event => { if (event.target.id === "mtKName") mtName = event.target.value; });
+    mtK.addEventListener("click", event => {
+      event.stopPropagation();
+      const button = event.target.closest("button");
+      if (!button || mtSending) return;
+      const { k, key, d, cartAdd } = button.dataset;
+      if (cartAdd) return mtKioskAdd(cartAdd);
+      if (key) {
+        if (d === "1") return mtKioskAdd(...key.split("::"));
+        const qty = mtKiosk.get(key) - 1;
+        qty > 0 ? mtKiosk.set(key, qty) : mtKiosk.delete(key);
+      }
+      if (k === "cart") mtView = "cart";
+      if (k === "close") mtView = "";
+      if (k === "new") return mtKioskReset();
+      if (k === "pay") {
+        mtName = mtName.trim();
+        if (!mtKiosk.size) return showToast("Keranjang masih kosong.");
+        if (!mtName) return showToast("Isi nama dulu ya.");
+        mtView = "pay";
+      }
+      if (k === "Cash" || k === "QRIS") return mtKioskPay(k);
+      mtKioskDraw();
+    });
+    mtKioskDraw();
+
+    let mtDrinksOpen = false;
+    mtKioskDraw = function () {
+      mtK.querySelector(".mt-k-cart").textContent = `🛒 ${[...mtKiosk.values()].reduce((a, b) => a + b, 0)}`;
+      mtSheet.hidden = !mtView;
+      if (!mtView) { mtDrinksOpen = false; return; }
+      const scroll = mtSheet.scrollTop;
+      const frame = (title, note, body, close = "close", type = "payment-modal") => `<section class="modal ${type}">
+        <div class="modal-head"><div><h3>${title}</h3><p>${note}</p></div><button type="button" class="close-button" data-k="${close}" aria-label="Kembali">×</button></div>
+        <div class="modal-body">${body}</div></section>`;
+      const total = `<div class="payment-total"><span>Total tagihan</span><strong>${rupiah(mtTotal())}</strong></div>`;
+
+      if (mtView === "cart") {
+        const lines = mtEntries().map(e => `<div class="mt-k-line"><span>${escapeHtml(e.name)}<br>${rupiah(e.item.price * e.quantity)}</span><span style="white-space:nowrap"><button type="button" data-key="${escapeHtml(e.key)}" data-d="-1">−</button>${e.quantity}<button type="button" data-key="${escapeHtml(e.key)}" data-d="1">+</button></span></div>`).join("");
+        const drinks = !mtDrinksOpen ? "" : `<div class="order-menu-panel">${Object.entries(mtDrinkTypes).map(([category, type]) => {
+          const items = menu.filter(item => item.category === category);
+          return items.length ? `<h3>${type.label}</h3><div class="food-grid">${items.map(addFoodCard).join("")}</div>` : "";
+        }).join("")}</div>`;
+        mtSheet.innerHTML = frame("Pesananmu", "Tulis nama, cek pesanan, lalu bayar.", `
+          <label class="field-label" for="mtKName">Nama kamu</label>
+          <input class="field" id="mtKName" maxlength="60" placeholder="Tulis namamu di sini" autocomplete="off" value="${escapeHtml(mtName)}">
+          ${lines || "<p>Keranjang masih kosong.</p>"}
+          <button type="button" class="secondary-button mt-k-big" data-k="drinks">${mtDrinksOpen ? "Tutup menu minuman" : "＋ Tambah minuman"}</button>
+          ${drinks}${total}
+          <button type="button" class="primary-button mt-k-big" data-k="pay">Bayar</button>`);
+      } else if (mtView === "pay") {
+        mtSheet.innerHTML = frame("Pilih pembayaran", escapeHtml(mtName), `${total}
+          <div class="method-options">
+            <button type="button" class="method-option" data-k="Cash">Tunai</button>
+            <button type="button" class="method-option" data-k="QRIS">QRIS</button>
+          </div>`, "cart");
+      } else {
+        const info = mtDone.method === "QRIS"
+          ? `<img class="mt-k-qris" alt="Kode QRIS" src="${SUPABASE_URL}/storage/v1/object/public/${DISPLAY_BUCKET}/qris.png" onerror="this.remove()"><p>Scan QRIS, lalu tunjukkan bukti bayar ke kasir.</p>`
+          : "<p>Silakan bayar tunai di kasir.</p>";
+        mtSheet.innerHTML = frame("Pesanan tersimpan", mtDone.number, `
+          <div class="change-result"><span>TOTAL</span><strong>${rupiah(mtDone.total)}</strong>${info}</div>
+          <button type="button" class="primary-button wide-button" style="width:100%;margin:0" data-k="new">Selesai</button>`, "new", "payment-change-modal");
+      }
+
+      mtSheet.querySelectorAll("[data-cart-add]").forEach(card => {
+        const item = menu.find(row => row.id === card.dataset.cartAdd);
+        const flavor = mtFlavors.find(([pattern]) => pattern.test(item.name));
+        card.classList.add("mt-drink");
+        card.style.backgroundColor = flavor ? flavor[1] : mtDrinkTypes[item.category].color;
+        const image = document.createElement("img");
+        image.alt = "";
+        image.hidden = true;
+        card.append(image);
+        mtShowPhoto(image, item.category);
+      });
+      mtSheet.scrollTop = scroll;
+    };
+    mtK.addEventListener("click", event => {
+      if (!event.target.closest('[data-k="drinks"]')) return;
+      mtDrinksOpen = !mtDrinksOpen;
+      mtKioskDraw();
+    });
+    mtKioskDraw();
+
+    /* ===== ELEMEN TOPPING ===== */
+    document.head.insertAdjacentHTML("beforeend", "<style>.mt-sim-bowl img.mt-top { z-index: 2; width: 60%; height: 60%; translate: 0 -32%; filter: drop-shadow(0 8px 6px rgba(60,20,0,.35)); }</style>");
+    const mtTopPhotos = {};
+    const mtTop = document.createElement("img");
+    mtTop.className = "mt-top";
+    mtTop.alt = "";
+    mtTop.hidden = true;
+    mtSim.querySelector(".mt-sim-bowl").append(mtTop);
+
+    const mtSimBeforeTop = mtSimRender;
+    mtSimRender = function () {
+      mtSimBeforeTop();
+      const photo = mtTopPhotos[mtPick.topping];
+      const key = photo ? photo.url : "";
+      if (mtTop.dataset.key === key) return;
+      mtTop.dataset.key = key;
+      mtTop.hidden = true;
+      if (photo) prepareDisplayPhoto(photo).then(url => {
+        if (mtTop.dataset.key !== key) return;
+        mtTop.src = url;
+        mtTop.hidden = false;
+        mtTop.animate([{ transform: "translateY(-60%) rotate(-12deg)", opacity: 0 }, { transform: "translateY(4%) scale(1.05)", opacity: 1 }, { transform: "none" }], { duration: 550, easing: "ease-out" });
+      }).catch(console.error);
+    };
+
+    const mtTopPanel = document.createElement("section");
+    mtTopPanel.className = "panel setting-panel mt-drink-setting";
+    mtTopPanel.innerHTML = `<div class="panel-head"><div><h3 class="panel-title">Elemen Topping Simulator</h3><p class="panel-description">Gambar topping saja, latar putih atau transparan.</p></div></div>
+      <div class="setting-photo-grid">${macCheeseProteins.map((p, i) => `<article class="setting-photo-card"><div class="setting-photo-preview"><img data-top-preview="${p.id}" alt="" hidden></div><div class="setting-photo-meta"><strong>${p.label}</strong><div class="setting-photo-actions"><input class="setting-file-input" id="mtTop${i}" data-top-file="${p.id}" type="file" accept="image/jpeg,image/png,image/webp"><label class="secondary-button setting-upload-label" for="mtTop${i}">Pilih Foto</label></div></div></article>`).join("")}</div>`;
+    document.getElementById("pageSetting").append(mtTopPanel);
+
+    async function mtLoadToppings() {
+      const rows = await storageRequest(`object/list/${DISPLAY_BUCKET}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ prefix: "", limit: 100, offset: 0 })
+      });
+      macCheeseProteins.forEach(p => {
+        const row = rows.find(item => item.name === `top-${p.id}.png`);
+        if (!row) return;
+        mtTopPhotos[p.id] = { url: `${SUPABASE_URL}/storage/v1/object/public/${DISPLAY_BUCKET}/${row.name}?v=${encodeURIComponent(row.updated_at || row.created_at)}` };
+        setProcessedPhotoSource(mtTopPanel.querySelector(`[data-top-preview="${p.id}"]`), mtTopPhotos[p.id], p.label);
+      });
+      mtSimRender();
+    }
+
+    mtTopPanel.addEventListener("change", async event => {
+      const input = event.target.closest("[data-top-file]");
+      if (!input || !input.files[0]) return;
+      showToast("Memproses foto...");
+      try {
+        const blob = await normalizeDisplayImage(input.files[0]);
+        await storageRequest(`object/${DISPLAY_BUCKET}/top-${input.dataset.topFile}.png`, {
+          method: "POST",
+          headers: { "Content-Type": "image/png", "x-upsert": "true", "cache-control": "max-age=0" },
+          body: blob
+        });
+        await mtLoadToppings();
+        showToast("Elemen topping tersimpan.");
+      } catch (error) {
+        console.error(error);
+        showToast(`Foto gagal diunggah: ${error.message.slice(0, 100)}`);
+      } finally {
+        input.value = "";
+      }
+    });
+
+    const mtPhotosBeforeTop = refreshDisplayPhotos;
+    refreshDisplayPhotos = async function () {
+      await mtPhotosBeforeTop();
+      await mtLoadToppings();
+    };
+
+    /* Tombol keluar pakai PIN, ganti 1234 */
+    mtSim.querySelector(".mt-sim-close").addEventListener("click", event => {
+      if (window.prompt("PIN kasir") !== "1234") event.stopImmediatePropagation();
+    });
+    if (window.location.hash === "#simulator") currentPage = "simulator";
+    setInterval(() => {
+      if (currentPage === "kasir" && !isBusy) loadOrders().catch(console.error);
+    }, 20000);
 
     document.querySelectorAll("[data-page]").forEach(button => {
       button.addEventListener("click", event => {
