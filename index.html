@@ -331,8 +331,9 @@
       #pageKasir { height: auto; min-height: 100%; overflow: visible; }
       .cashier-grid { height: auto; min-height: 100%; grid-template-columns: minmax(0, 1fr) 315px; align-items: start; }
       .cashier-grid > .panel { height: 68vh; min-height: 420px; max-height: 560px; overflow: hidden; }
+      .cashier-grid > .cart-panel { height: auto; min-height: 0; max-height: none; overflow: visible; }
       .menu-panel .menu-sections { min-height: 0; flex: 1 1 auto; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
-      .cart-panel .cart-items { min-height: 0; max-height: none; flex: 1 1 auto; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+      .cart-panel .cart-items { min-height: 0; max-height: none; flex: 0 0 auto; overflow: visible; }
       .active-orders-panel { position: static; grid-column: 1 / -1; min-height: 0; }
       .active-orders-panel .order-list { min-height: 0; flex: 1 1 auto; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
     }
@@ -363,7 +364,7 @@
       .page-grid { grid-template-columns: 1fr; }
       .kitchen-topping-card { align-items: flex-start; flex-direction: column; gap: 7px; padding: 10px; }
       .kitchen-topping-count strong { font-size: 24px; }
-      .cart-panel .cart-items { max-height: 240px; }
+      .cart-panel .cart-items { max-height: none; }
       .mentai-picker { grid-template-columns: repeat(2, minmax(0,1fr)); }
       .food-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
       .order-card { grid-template-columns: 1fr; }
