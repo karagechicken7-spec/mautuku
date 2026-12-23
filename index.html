@@ -5889,16 +5889,16 @@
     window.addEventListener("keydown", fxUnlock, true);
     function fxTing() {
       if (!fxAudio) return;
-      [880, 1320].forEach((pitch, i) => {
+      [0, 1, 2].forEach(round => {
         const tone = fxAudio.createOscillator();
         const gain = fxAudio.createGain();
-        const start = fxAudio.currentTime + i * .18;
-        tone.frequency.value = pitch;
-        gain.gain.setValueAtTime(.4, start);
-        gain.gain.exponentialRampToValueAtTime(.001, start + .5);
+        const start = fxAudio.currentTime + round * .9;
+        tone.frequency.value = 1320;
+        gain.gain.setValueAtTime(.8, start);
+        gain.gain.exponentialRampToValueAtTime(.001, start + .85);
         tone.connect(gain).connect(fxAudio.destination);
         tone.start(start);
-        tone.stop(start + .5);
+        tone.stop(start + .85);
       });
     }
     const fxBaseActive = renderActiveOrders;
@@ -5907,7 +5907,7 @@
       const ready = activeOrders.filter(order => order.kitchen_status === "ready" && fxWaiting.has(String(order.id)));
       fxWaiting = new Set(activeOrders.filter(order => order.kitchen_status === "pending").map(order => String(order.id)));
       if (ready.length) {
-        fxTing();
+        if (currentPage === "kasir") fxTing();
         showToast(`${ready.map(order => orderNumber(order.id)).join(", ")} sudah siap!`);
       }
     };
@@ -5999,6 +5999,37 @@
         showToast(fxQty ? `Jumlah: ${fxQty}` : "Jumlah: 1");
       }
     }, true);
+
+    /* ===== BUNYI PESANAN BARU DI DAPUR ===== */
+    let dpKnown = null;
+    function dpAlarm() {
+      if (!fxAudio) return;
+      [0, 1, 2, 3].forEach(round => {
+        [784, 988, 1319].forEach((pitch, i) => {
+          const tone = fxAudio.createOscillator();
+          const gain = fxAudio.createGain();
+          const start = fxAudio.currentTime + round * .9 + i * .2;
+          tone.type = "triangle";
+          tone.frequency.value = pitch;
+          gain.gain.setValueAtTime(.8, start);
+          gain.gain.exponentialRampToValueAtTime(.001, start + .45);
+          tone.connect(gain).connect(fxAudio.destination);
+          tone.start(start);
+          tone.stop(start + .45);
+        });
+      });
+    }
+    const dpBaseKitchen = renderKitchenOrders;
+    renderKitchenOrders = function () {
+      dpBaseKitchen();
+      const ids = kitchenOrders.map(order => String(order.id));
+      const fresh = dpKnown ? ids.filter(id => !dpKnown.has(id)) : [];
+      dpKnown = new Set(ids);
+      if (fresh.length && currentPage === "dapur") {
+        dpAlarm();
+        showToast(`Pesanan baru: ${fresh.map(orderNumber).join(", ")}`);
+      }
+    };
 
     (async function initialize() {
       try {
