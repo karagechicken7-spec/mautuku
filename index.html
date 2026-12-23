@@ -990,6 +990,7 @@
       .kitchen-ticket { grid-template-columns: 1fr; gap: 9px; }
       .kitchen-ticket-actions { margin-top: 0; }
     }
+    .active-order-card.is-kbd, #menuSections .food-card.is-kbd { outline: 4px solid #ffd43b; outline-offset: 2px; box-shadow: 0 0 0 9px rgba(255,212,59,.35); }
     /* ===== BANNER MIX FONT ===== */
     .hero { min-height: 250px; grid-template-columns: minmax(0, 1fr) 290px; }
     .hero-brand-line { display: none; }
@@ -5718,6 +5719,130 @@
     setInterval(() => {
       if (localDateKey(new Date()) !== todayKey && !cart.size && !isBusy) location.reload();
     }, 60000);
+
+    /* ===== SHORTCUT KASIR ===== */
+    let kbdDigits = "", kbdOrderId = null, kbdDigitTimer, kbdGrid = -1;
+
+    function kbdPaintOrder() {
+      document.querySelectorAll("#activeOrders .active-order-card").forEach((card, i) => {
+        card.classList.toggle("is-kbd", String(activeOrders[i]?.id) === kbdOrderId);
+      });
+    }
+    const kbdBaseActive = renderActiveOrders;
+    renderActiveOrders = function () {
+      kbdBaseActive();
+      kbdPaintOrder();
+    };
+
+    const kbdCards = () => activeMenuCategory === "Mac & Cheese" ? [] : [...document.querySelectorAll("#menuSections [data-cart-add]")];
+    function kbdPaintMenu() {
+      kbdCards().forEach((card, i) => card.classList.toggle("is-kbd", i === kbdGrid));
+      kbdCards()[kbdGrid]?.scrollIntoView({ block: "nearest" });
+    }
+    const kbdBaseMenu = renderMenu;
+    renderMenu = function () {
+      kbdBaseMenu();
+      kbdPaintMenu();
+    };
+    const kbdResetGrid = () => { kbdGrid = -1; kbdPaintMenu(); };
+    document.getElementById("categoryTabs").addEventListener("click", kbdResetGrid, true);
+    document.getElementById("searchInput").addEventListener("input", kbdResetGrid, true);
+    document.getElementById("openOrderModal").addEventListener("click", kbdResetGrid);
+
+    window.addEventListener("keydown", event => {
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      const el = document.activeElement;
+      if (el && ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName) && el.getClientRects().length) return;
+      const open = [...document.querySelectorAll(".modal-backdrop:not([hidden])")].map(modal => modal.id);
+      const stop = () => { event.preventDefault(); event.stopPropagation(); };
+      const key = event.key;
+
+      /* DASHBOARD KASIR */
+      if (currentPage === "kasir" && !open.length) {
+        if (key === " ") {
+          stop();
+          el?.blur();
+          kbdOrderId = null;
+          kbdDigits = "";
+          kbdPaintOrder();
+          document.getElementById("openOrderModal").click();
+          return;
+        }
+        if (/^\d$/.test(key)) {
+          stop();
+          clearTimeout(kbdDigitTimer);
+          kbdDigits += key;
+          kbdOrderId = null;
+          if (kbdDigits.length < 3) {
+            showToast(`Cari pesanan: ${kbdDigits}`);
+            kbdDigitTimer = setTimeout(() => { kbdDigits = ""; }, 2000);
+          } else {
+            const order = activeOrders.find(row => String(row.id).padStart(3, "0").slice(-3) === kbdDigits);
+            showToast(order ? `${orderNumber(order.id)} dipilih. Tekan Enter.` : `Pesanan ${kbdDigits} tidak ada.`);
+            kbdOrderId = order ? String(order.id) : null;
+            kbdDigits = "";
+          }
+          kbdPaintOrder();
+          document.querySelector(".active-order-card.is-kbd")?.scrollIntoView({ block: "nearest" });
+          return;
+        }
+        if (key === "Escape") {
+          kbdOrderId = null;
+          kbdDigits = "";
+          kbdPaintOrder();
+          return;
+        }
+        if (key === "Enter" && kbdOrderId) {
+          stop();
+          if (event.repeat) return;
+          const button = document.querySelector(".active-order-card.is-kbd .active-order-controls > .primary-button");
+          if (!button) return;
+          if (button.disabled) return showToast("Pesanan ini masih menunggu dapur.");
+          kbdOrderId = null;
+          kbdPaintOrder();
+          button.click();
+        }
+        return;
+      }
+
+      /* FORM MENU */
+      if (open.length !== 1 || open[0] !== "newOrderModal" || cartReviewActive) return;
+
+      if (event.shiftKey && (key === "ArrowLeft" || key === "ArrowRight")) {
+        stop();
+        const tabs = [...document.querySelectorAll("#categoryTabs [data-category]")];
+        const now = tabs.findIndex(tab => tab.dataset.category === activeMenuCategory);
+        const next = tabs[(now + (key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length];
+        cancelMacKeyboardSelection();
+        el?.blur();
+        next.click();
+        document.getElementById("menuSections").scrollTop = 0;
+        next.scrollIntoView({ block: "nearest", inline: "nearest" });
+        return;
+      }
+
+      if (key === " ") return kbdResetGrid();
+
+      const cards = kbdCards();
+      if (!cards.length) return;
+
+      if (key === "Enter") {
+        stop();
+        if (event.repeat) return;
+        if (kbdGrid < 0) { kbdGrid = 0; kbdPaintMenu(); }
+        else cards[kbdGrid]?.click();
+        return;
+      }
+      if (kbdGrid < 0) return;
+      if (key === "Escape") { stop(); return kbdResetGrid(); }
+
+      const columns = cards.filter(card => card.offsetTop === cards[0].offsetTop).length;
+      const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -columns, ArrowDown: columns }[key];
+      if (!step) return;
+      stop();
+      kbdGrid = Math.max(0, Math.min(cards.length - 1, kbdGrid + step));
+      kbdPaintMenu();
+    }, true);
 
     (async function initialize() {
       try {
