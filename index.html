@@ -5996,6 +5996,11 @@
       if (/^\d$/.test(key)) {
         event.preventDefault();
         fxQty = (fxQty + key).slice(-2).replace(/^0+/, "");
+        showToast(fxQty ? `Jumlah: ${fxQty}` : "Jumlah: 1");
+      }
+    }, true);
+
+    (async function initialize() {
       try {
         await reloadData();
       } catch (error) {
