@@ -851,6 +851,7 @@
     .mac-menu-card:hover { border-color: #d3ed83; }
     .mac-menu-card.is-keyboard-highlight { outline: 3px solid #ffd43b; outline-offset: 2px; }
     .cart-line.is-keyboard-review-highlight { outline: 3px solid #ffd43b; outline-offset: 2px; border-radius: 8px; background: #fffbe8; }
+    .cash-presets button.is-keyboard-highlight { outline: 3px solid #ffd43b; outline-offset: 2px; }
     .mac-menu-card.is-expanded { border: 2px solid #d3ed83; box-shadow: none; }
     .mac-menu-card.is-unavailable { border-color: #8e1e17; background: #ba2c22; cursor: not-allowed; }
     .mac-menu-photo-wrap { height: 154px; margin: 0; border-radius: 0; background: transparent; }
@@ -1611,6 +1612,8 @@
     let macKeyboardHighlightId = null;
     let cartReviewActive = false;
     let cartReviewIndex = -1;
+    let paymentKeyboardStage = "";
+    let paymentPresetIndex = -1;
     let toppingStock = new Map();
     let toppingStockReady = false;
     let toppingStockError = "";
@@ -3418,6 +3421,30 @@
       throw new Error("Halaman tidak dikenal.");
     }
 
+    function clearPaymentPresetHighlight() {
+      document.querySelectorAll(".cash-presets button").forEach(button => button.classList.remove("is-keyboard-highlight"));
+    }
+
+    function resetPaymentKeyboardState() {
+      paymentKeyboardStage = "";
+      paymentPresetIndex = -1;
+      clearPaymentPresetHighlight();
+    }
+
+    function togglePaymentMethod() {
+      const current = selectedPaymentMethod();
+      const next = current === "cash" ? "qris" : "cash";
+      document.querySelector(`input[name="paymentMethod"][value="${next}"]`).checked = true;
+      updatePaymentFields();
+    }
+
+    function highlightPaymentPreset(direction) {
+      const buttons = [...document.querySelectorAll(".cash-presets button")];
+      if (!buttons.length) return;
+      paymentPresetIndex = paymentPresetIndex === -1 ? 0 : Math.max(0, Math.min(buttons.length - 1, paymentPresetIndex + direction));
+      buttons.forEach((button, index) => button.classList.toggle("is-keyboard-highlight", index === paymentPresetIndex));
+    }
+
     function openPayment(order) {
       paymentOrderId = String(order.id);
       document.getElementById("paymentModalTitle").textContent = order.payment_timing === "before" ? "Pembayaran di awal" : "Pembayaran saat penyerahan";
@@ -3428,6 +3455,8 @@
       document.querySelector('input[name="paymentMethod"][value="cash"]').checked = true;
       updatePaymentFields();
       updateCashChange();
+      paymentKeyboardStage = "method";
+      paymentPresetIndex = -1;
       document.getElementById("paymentModal").hidden = false;
     }
 
@@ -3765,6 +3794,7 @@
       const result = await patchOrders(query, paymentUpdate);
       if (!result || !result.length) throw new Error("Pembayaran tidak tersimpan.");
       document.getElementById("paymentModal").hidden = true;
+      resetPaymentKeyboardState();
       paymentOrderId = null;
       await loadOrders();
       await loadFinance();
@@ -5573,7 +5603,10 @@
       if (button) runAction(() => completeKitchenOrder(button.dataset.kitchenDone));
     });
     document.querySelectorAll("[data-close-modal]").forEach(button => {
-      button.addEventListener("click", () => { document.getElementById(button.dataset.closeModal).hidden = true; });
+      button.addEventListener("click", () => {
+        document.getElementById(button.dataset.closeModal).hidden = true;
+        if (button.dataset.closeModal === "paymentModal") resetPaymentKeyboardState();
+      });
     });
     document.querySelectorAll(".modal-backdrop").forEach(backdrop => {
       backdrop.addEventListener("click", event => {
@@ -5589,6 +5622,67 @@
       });
     });
     document.getElementById("confirmPayment").addEventListener("click", () => runAction(confirmPayment));
+
+    document.addEventListener("keydown", event => {
+      const paymentModal = document.getElementById("paymentModal");
+      const changeModal = document.getElementById("paymentChangeModal");
+
+      if (!changeModal.hidden) {
+        if (event.key === "Enter") {
+          event.preventDefault();
+          changeModal.querySelector("[data-close-modal]").click();
+        }
+        return;
+      }
+
+      if (paymentModal.hidden) return;
+
+      if (event.key === "Escape") {
+        event.preventDefault();
+        paymentModal.hidden = true;
+        resetPaymentKeyboardState();
+        return;
+      }
+
+      if (paymentKeyboardStage === "method") {
+        if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+          togglePaymentMethod();
+          event.preventDefault();
+        } else if (event.key === "Enter") {
+          if (selectedPaymentMethod() === "cash") {
+            paymentKeyboardStage = "amount";
+            paymentPresetIndex = -1;
+            const cashInput = document.getElementById("cashReceived");
+            cashInput.focus();
+            cashInput.select();
+          } else {
+            paymentKeyboardStage = "ready";
+          }
+          event.preventDefault();
+        }
+        return;
+      }
+
+      if (paymentKeyboardStage === "amount") {
+        if (event.key === "ArrowLeft") { highlightPaymentPreset(-1); event.preventDefault(); }
+        else if (event.key === "ArrowRight") { highlightPaymentPreset(1); event.preventDefault(); }
+        else if (event.key === "Enter") {
+          if (paymentPresetIndex >= 0) {
+            const buttons = [...document.querySelectorAll(".cash-presets button")];
+            if (buttons[paymentPresetIndex]) buttons[paymentPresetIndex].click();
+          }
+          clearPaymentPresetHighlight();
+          paymentKeyboardStage = "ready";
+          event.preventDefault();
+        }
+        return;
+      }
+
+      if (paymentKeyboardStage === "ready" && event.key === "Enter") {
+        event.preventDefault();
+        document.getElementById("confirmPayment").click();
+      }
+    });
     document.getElementById("saveOpeningBalance").addEventListener("click", () => runAction(saveOpeningBalance));
     document.getElementById("openCashEntryForm").addEventListener("click", () => {
       document.getElementById("movementForm").reset();
