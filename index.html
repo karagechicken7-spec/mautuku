@@ -849,6 +849,8 @@
     .order-menu-panel .food-card--drink .food-card-hint::before { background: #d3ed83; color: #084e55; }
     .mac-menu-card { position: relative; border: 1px solid #07583a; border-radius: 8px; background: #0c8b58; box-shadow: none; cursor: pointer; transition: border-color .18s,background .18s; }
     .mac-menu-card:hover { border-color: #d3ed83; }
+    .mac-menu-card.is-keyboard-highlight { outline: 3px solid #ffd43b; outline-offset: 2px; }
+    .cart-line.is-keyboard-review-highlight { outline: 3px solid #ffd43b; outline-offset: 2px; border-radius: 8px; background: #fffbe8; }
     .mac-menu-card.is-expanded { border: 2px solid #d3ed83; box-shadow: none; }
     .mac-menu-card.is-unavailable { border-color: #8e1e17; background: #ba2c22; cursor: not-allowed; }
     .mac-menu-photo-wrap { height: 154px; margin: 0; border-radius: 0; background: transparent; }
@@ -1246,7 +1248,7 @@
       <section class="page-view" id="pageKasir">
         <div class="page-heading cashier-heading">
           <div><h2>Pesanan Aktif</h2><p>Ringkasan pesanan yang sedang berjalan hingga diserahkan ke customer.</p></div>
-          <div class="heading-actions"><button class="secondary-button refresh-button" type="button" data-refresh-page="kasir" aria-label="Muat ulang data kasir">Muat ulang</button><button class="primary-button add-order-button" id="openOrderModal" type="button"><span aria-hidden="true">＋</span> Tambah Pesanan</button></div>
+          <div class="heading-actions"><button class="secondary-button refresh-button" type="button" data-refresh-page="kasir" aria-label="Muat ulang data kasir">Muat ulang</button><button class="secondary-button" id="openMorningOrderModal" type="button"><span aria-hidden="true">🌅</span> Pesanan Pagi</button><button class="primary-button add-order-button" id="openOrderModal" type="button"><span aria-hidden="true">＋</span> Tambah Pesanan</button></div>
         </div>
         <div class="cashier-stat-grid" aria-label="Statistik pesanan">
           <article class="cashier-stat-card cashier-stat-card--process"><span class="cashier-stat-icon" aria-hidden="true">↻</span><div><small>PESANAN DI PROSES</small><strong id="processingCount">0</strong><span>Menunggu pengerjaan dapur</span></div></article>
@@ -1514,6 +1516,41 @@
     </section>
   </div>
 
+  <div class="modal-backdrop" id="morningOrderModal" hidden>
+    <section class="modal" style="width:min(680px,100%)" role="dialog" aria-modal="true" aria-labelledby="morningOrderTitle">
+      <div class="modal-head">
+        <div><span class="modal-kicker">CATATAN MANUAL</span><h3 id="morningOrderTitle">Input Pesanan Pagi</h3><p>Pilih menu, jumlah, dan metode bayar sesuai catatan buku. Langsung masuk ke laporan &amp; riwayat hari ini sebagai transaksi selesai.</p></div>
+        <button class="close-button" type="button" data-close-modal="morningOrderModal" aria-label="Tutup">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="edit-order-add-row">
+          <div style="grid-template-columns:minmax(0,1.6fr) 70px auto auto auto;align-items:center">
+            <select class="select-field" id="morningOrderMenuSelect" style="max-width:none" aria-label="Pilih menu"></select>
+            <input class="field" id="morningOrderQty" type="number" min="1" step="1" value="1" aria-label="Jumlah">
+            <label class="method-option selected" data-morning-method-label="cash" style="min-height:0;padding:8px 10px"><input type="radio" name="morningOrderMethod" value="cash" checked> Cash</label>
+            <label class="method-option" data-morning-method-label="qris" style="min-height:0;padding:8px 10px"><input type="radio" name="morningOrderMethod" value="qris"> QRIS</label>
+            <button class="secondary-button" id="morningOrderAddRow" type="button">Tambah</button>
+          </div>
+        </div>
+        <div class="history-table-wrap" style="padding:0;margin-top:12px">
+          <table class="data-table">
+            <thead><tr><th>Menu</th><th>Qty</th><th>Metode</th><th>Subtotal</th><th></th></tr></thead>
+            <tbody id="morningOrderRows"></tbody>
+          </table>
+        </div>
+        <div class="finance-summary" style="padding:14px 0 0;grid-template-columns:1fr 1fr 1fr">
+          <div class="summary-cell"><span>TOTAL CASH</span><strong id="morningOrderTotalCash">Rp0</strong></div>
+          <div class="summary-cell"><span>TOTAL QRIS</span><strong id="morningOrderTotalQris">Rp0</strong></div>
+          <div class="summary-cell"><span>TOTAL KESELURUHAN</span><strong id="morningOrderTotalAll">Rp0</strong></div>
+        </div>
+        <div class="modal-actions">
+          <button class="secondary-button" type="button" data-close-modal="morningOrderModal">Batal</button>
+          <button class="primary-button" id="saveMorningOrders" type="button" disabled>Simpan Semua Pesanan</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
   <div class="modal-backdrop" id="receiptModal" hidden>
     <section class="modal receipt-modal" role="dialog" aria-modal="true" aria-labelledby="receiptModalTitle">
       <div class="modal-head">
@@ -1570,6 +1607,10 @@
     let expandedMacProteinId = null;
     let selectedMacVariantId = null;
     let selectedMacSpice = "Tidak Pedas";
+    let macKeyboardStage = "";
+    let macKeyboardHighlightId = null;
+    let cartReviewActive = false;
+    let cartReviewIndex = -1;
     let toppingStock = new Map();
     let toppingStockReady = false;
     let toppingStockError = "";
@@ -2115,6 +2156,7 @@
         const stock = toppingStock.get(protein.id);
         const unavailable = toppingUnavailable(protein.id);
         const expanded = expandedMacProteinId === protein.id && !unavailable;
+        const keyboardHighlighted = macKeyboardStage === "highlighted" && macKeyboardHighlightId === protein.id;
         const selectedVariant = variants.find(item => item.id === selectedMacVariantId) || variants[0];
         const stockLabel = !toppingStockReady
           ? "STOK BELUM TERHUBUNG"
@@ -2137,7 +2179,7 @@
             <button type="button" class="mac-add-button" data-mac-add ${selectedVariant ? "" : "disabled"}>Tambah · ${selectedVariant ? rupiah(selectedVariant.price) : ""}</button>
           </div>` : "";
         return `
-         <article class="mac-menu-card ${unavailable ? "is-unavailable" : ""} ${expanded ? "is-expanded" : ""}" data-mac-protein="${protein.id}" role="group" tabindex="${unavailable ? "-1" : "0"}" aria-label="${escapeHtml(protein.label)}" aria-expanded="${expanded}" aria-disabled="${unavailable}">
+         <article class="mac-menu-card ${unavailable ? "is-unavailable" : ""} ${expanded ? "is-expanded" : ""} ${keyboardHighlighted ? "is-keyboard-highlight" : ""}" data-mac-protein="${protein.id}" role="group" tabindex="${unavailable ? "-1" : "0"}" aria-label="${escapeHtml(protein.label)}" aria-expanded="${expanded}" aria-disabled="${unavailable}">
            <div class="mac-menu-photo-wrap"><img class="mac-menu-photo" data-menu-photo-slot="${protein.photoSlot}" alt="Mac &amp; Cheese ${escapeHtml(protein.label)}"></div>
            <div class="mac-menu-copy"><h4>${escapeHtml(protein.label)}</h4>${unavailable ? `<span class="mac-menu-stock">${stockLabel}</span>` : ""}</div>
             ${options}
@@ -2152,7 +2194,7 @@
       const otherCards = otherItems.filter(item => item.id !== "mac-party-hbd");
       return `
         <section class="menu-section">
-          ${proteinCards ? `<h3 class="section-heading">Mac &amp; Cheese <span class="section-label">01 Chicken · 02 Beef · 03 Smoke Beef</span></h3><div class="mac-menu-grid">${proteinCards}</div>` : ""}
+          ${proteinCards ? `<h3 class="section-heading">Mac &amp; Cheese <span class="section-label">01 Chicken · 02 Beef · 03 Smoke Beef &nbsp;|&nbsp; ⌨ C/B/S pilih · Enter buka · ←→ ganti saus/pedas · Enter lanjut/tambah</span></h3><div class="mac-menu-grid">${proteinCards}</div>` : ""}
          ${partyCards ? `<h3 class="section-heading">Paket spesial</h3><div class="mac-menu-grid mac-party-grid">${partyCards}</div>` : ""}
          ${otherCards.length ? `<h3 class="section-heading">Paket spesial</h3><div class="food-grid">${otherCards.map(addFoodCard).join("")}</div>` : ""}
         </section>`;
@@ -2215,11 +2257,12 @@
         root.innerHTML = '<div class="cart-empty">Keranjang masih kosong.<br>Pilih menu untuk mulai mencatat pesanan.</div>';
         return;
       }
-      root.innerHTML = [...cart.entries()].map(([key, quantity]) => {
+      root.innerHTML = [...cart.entries()].map(([key, quantity], index) => {
         const entry = cartEntry(key, quantity);
         if (!entry) return "";
+        const highlighted = cartReviewActive && cartReviewIndex === index;
         return `
-          <div class="cart-line">
+          <div class="cart-line ${highlighted ? "is-keyboard-review-highlight" : ""}">
             <div><div class="cart-line-name">${escapeHtml(entry.name)}</div><div class="cart-line-price">${rupiah(entry.item.price)} per item</div><div class="cart-line-total">${rupiah(entry.item.price * quantity)}</div></div>
             <div class="qty-control"><button type="button" data-cart-change="${escapeHtml(key)}" data-delta="-1" aria-label="Kurangi">−</button><span>${quantity}</span><button type="button" data-cart-change="${escapeHtml(key)}" data-delta="1" aria-label="Tambah">+</button></div>
           </div>`;
@@ -2322,7 +2365,7 @@
         });
       } catch (error) {
         const message = String(error && error.message ? error.message : error);
-        if (!toppingStockError.includes("PGRST205") || !message.includes("PGRST202")) throw error;
+        if (!message.includes("PGRST202")) throw error;
         const query = new URLSearchParams({ id: `eq.${orderId}`, status: "eq.active" });
         const rows = await supabaseRequest(`orders?${query.toString()}`, {
           method: "PATCH",
@@ -3449,11 +3492,14 @@
     }
 
     function openNewOrderModal() {
+      macKeyboardStage = "";
+      macKeyboardHighlightId = null;
+      cartReviewActive = false;
+      cartReviewIndex = -1;
       document.getElementById("newOrderModal").hidden = false;
       document.getElementById("menuSections").scrollTop = 0;
       renderMenu();
       renderCart();
-      window.setTimeout(() => document.getElementById("customerName").focus(), 0);
     }
 
     function openPaymentTimingChoice() {
@@ -3509,6 +3555,95 @@
         if (!savedOrder) throw new Error("Pesanan tersimpan, tetapi belum muncul untuk pembayaran.");
         openPayment(savedOrder);
       }
+    }
+
+    let morningOrderRows = [];
+
+    function populateMorningMenuSelect() {
+      document.getElementById("morningOrderMenuSelect").innerHTML = menu.map(item =>
+        `<option value="${escapeHtml(item.id)}">${escapeHtml(item.name)} · ${rupiah(item.price)}</option>`
+      ).join("");
+    }
+
+    function renderMorningOrderRows() {
+      const root = document.getElementById("morningOrderRows");
+      root.innerHTML = morningOrderRows.length
+        ? morningOrderRows.map(row => `
+            <tr>
+              <td class="table-main">${escapeHtml(row.name)}</td>
+              <td>${row.qty}</td>
+              <td><span class="payment-tag ${row.method}">${row.method === "cash" ? "Cash" : "QRIS"}</span></td>
+              <td class="table-money">${rupiah(row.price * row.qty)}</td>
+              <td><button class="danger-button history-delete-button" type="button" data-remove-morning-row="${row.id}">Hapus</button></td>
+            </tr>`).join("")
+        : '<tr><td colspan="5" class="subtle-empty">Belum ada baris. Pilih menu lalu klik "Tambah".</td></tr>';
+      const totalCash = morningOrderRows.filter(row => row.method === "cash").reduce((sum, row) => sum + row.price * row.qty, 0);
+      const totalQris = morningOrderRows.filter(row => row.method === "qris").reduce((sum, row) => sum + row.price * row.qty, 0);
+      document.getElementById("morningOrderTotalCash").textContent = rupiah(totalCash);
+      document.getElementById("morningOrderTotalQris").textContent = rupiah(totalQris);
+      document.getElementById("morningOrderTotalAll").textContent = rupiah(totalCash + totalQris);
+      document.getElementById("saveMorningOrders").disabled = isBusy || !morningOrderRows.length;
+    }
+
+    async function deductToppingStockForMorningRow(row) {
+      const toppingId = toppingIdForMenuItem(row.menuItemId);
+      if (!toppingId) return;
+      try {
+        const stock = toppingStock.get(toppingId);
+        if (!stock || stock.remaining === null) return;
+        const newRemaining = Math.max(0, stock.remaining - row.qty);
+        await supabaseRequest(`topping_inventory?id=eq.${toppingId}`, {
+          method: "PATCH",
+          body: JSON.stringify({ remaining: newRemaining, is_sold_out: newRemaining === 0, updated_at: new Date().toISOString() })
+        });
+      } catch (error) {
+        console.error("Gagal mengurangi stok topping untuk pesanan pagi", error);
+      }
+    }
+
+    async function insertManualMenuOrder(row) {
+      const total = row.price * row.qty;
+      const now = new Date().toISOString();
+      const payload = {
+        customer_name: "Pesanan Pagi",
+        status: "completed",
+        total,
+        payment_method: row.method,
+        payment_timing: "before",
+        handover_status: "handed_over",
+        kitchen_status: "not_required",
+        cash_received: row.method === "cash" ? total : null,
+        change_amount: 0,
+        paid_at: now
+      };
+      if (kitchenNotesAvailable) payload.kitchen_notes = "Dicatat manual pagi hari";
+      if (handedOverAtAvailable) payload.handed_over_at = now;
+      const orderRows = await supabaseRequest("orders", {
+        method: "POST",
+        headers: { Prefer: "return=representation" },
+        body: JSON.stringify(payload)
+      });
+      if (!orderRows || !orderRows.length) throw new Error(`Pesanan "${row.name}" gagal disimpan.`);
+      const order = orderRows[0];
+      await supabaseRequest("order_items", {
+        method: "POST",
+        headers: { Prefer: "return=representation" },
+        body: JSON.stringify({ order_id: order.id, menu_item_id: row.menuItemId, name: row.name, unit_price: row.price, quantity: row.qty })
+      });
+      await deductToppingStockForMorningRow(row);
+      return order;
+    }
+
+    async function saveMorningOrders() {
+      if (!morningOrderRows.length) throw new Error("Belum ada baris pesanan yang ditambahkan.");
+      const rows = [...morningOrderRows];
+      for (const row of rows) await insertManualMenuOrder(row);
+      morningOrderRows = [];
+      renderMorningOrderRows();
+      document.getElementById("morningOrderModal").hidden = true;
+      await loadOrders();
+      await loadFinance();
+      showToast(`${rows.length} pesanan pagi berhasil disimpan ke laporan hari ini.`);
     }
 
     async function completeKitchenOrder(orderId) {
@@ -4260,9 +4395,10 @@
       download.disabled = true;
       try {
         await loadFinance();
-        download.disabled = false;
       } catch (error) {
         reportError(error, "Laporan tanggal itu gagal dimuat");
+      } finally {
+        download.disabled = false;
       }
     });
 
@@ -5091,6 +5227,41 @@
       button.addEventListener("click", () => refreshPage(button.dataset.refreshPage, button));
     });
     document.getElementById("openOrderModal").addEventListener("click", openNewOrderModal);
+    document.getElementById("openMorningOrderModal").addEventListener("click", () => {
+      morningOrderRows = [];
+      populateMorningMenuSelect();
+      document.getElementById("morningOrderQty").value = 1;
+      document.querySelector('input[name="morningOrderMethod"][value="cash"]').checked = true;
+      document.querySelectorAll("[data-morning-method-label]").forEach(label => label.classList.toggle("selected", label.dataset.morningMethodLabel === "cash"));
+      renderMorningOrderRows();
+      document.getElementById("morningOrderModal").hidden = false;
+    });
+    document.querySelectorAll('input[name="morningOrderMethod"]').forEach(input => {
+      input.addEventListener("change", () => {
+        document.querySelectorAll("[data-morning-method-label]").forEach(label => label.classList.toggle("selected", label.dataset.morningMethodLabel === input.value));
+      });
+    });
+    document.getElementById("morningOrderAddRow").addEventListener("click", () => {
+      const select = document.getElementById("morningOrderMenuSelect");
+      const qtyInput = document.getElementById("morningOrderQty");
+      const qty = Number(qtyInput.value);
+      const menuItem = menu.find(item => item.id === select.value);
+      if (!menuItem) { showToast("Menu belum dipilih."); return; }
+      if (!Number.isInteger(qty) || qty <= 0) { qtyInput.focus(); showToast("Jumlah harus angka bulat lebih dari 0."); return; }
+      const method = document.querySelector('input[name="morningOrderMethod"]:checked').value;
+      morningOrderRows.push({ id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, menuItemId: menuItem.id, name: menuItem.name, price: menuItem.price, qty, method });
+      qtyInput.value = 1;
+      renderMorningOrderRows();
+    });
+    document.getElementById("morningOrderRows").addEventListener("click", event => {
+      const button = event.target.closest("[data-remove-morning-row]");
+      if (!button) return;
+      morningOrderRows = morningOrderRows.filter(row => row.id !== button.dataset.removeMorningRow);
+      renderMorningOrderRows();
+    });
+    document.getElementById("saveMorningOrders").addEventListener("click", () => {
+      runAction(saveMorningOrders, "Pesanan pagi tidak berhasil disimpan", document.getElementById("saveMorningOrders"));
+    });
     document.getElementById("noNameOrder").addEventListener("click", () => {
       const input = document.getElementById("customerName");
       input.value = input.value.trim() ? input.value : "Tanpa Nama";
@@ -5119,6 +5290,8 @@
         if (added) {
           expandedMacProteinId = null;
           selectedMacVariantId = null;
+          macKeyboardStage = "";
+          macKeyboardHighlightId = null;
         }
         return renderMenu();
       }
@@ -5127,13 +5300,16 @@
       if (proteinButton) {
         const protein = macCheeseProteins.find(row => row.id === proteinButton.dataset.macProtein);
         if (!protein || toppingUnavailable(protein.id)) return;
+        macKeyboardHighlightId = null;
         if (expandedMacProteinId === protein.id) {
           expandedMacProteinId = null;
+          macKeyboardStage = "";
         } else {
           expandedMacProteinId = protein.id;
           const firstVariant = menu.find(item => item.name.startsWith(`${protein.prefix} — `));
           selectedMacVariantId = firstVariant ? firstVariant.id : null;
           selectedMacSpice = "Tidak Pedas";
+          macKeyboardStage = "sauce";
         }
         return renderMenu();
       }
@@ -5156,6 +5332,161 @@
       if (!card || event.target !== card) return;
       event.preventDefault();
       card.click();
+    });
+
+    function macProteinVariants(protein) {
+      return menu.filter(item => item.name.startsWith(`${protein.prefix} — `));
+    }
+
+    function cycleMacSauce(direction) {
+      const protein = macCheeseProteins.find(row => row.id === expandedMacProteinId);
+      if (!protein) return;
+      const variants = macProteinVariants(protein);
+      if (!variants.length) return;
+      const currentIndex = Math.max(0, variants.findIndex(item => item.id === selectedMacVariantId));
+      const nextIndex = (currentIndex + direction + variants.length) % variants.length;
+      selectedMacVariantId = variants[nextIndex].id;
+      renderMenu();
+    }
+
+    function cycleMacSpice(direction) {
+      const levels = ["Tidak Pedas", "Sedang", "Pedas"];
+      const currentIndex = Math.max(0, levels.indexOf(selectedMacSpice));
+      const nextIndex = Math.min(levels.length - 1, Math.max(0, currentIndex + direction));
+      selectedMacSpice = levels[nextIndex];
+      renderMenu();
+    }
+
+    function confirmMacKeyboardAdd() {
+      if (!selectedMacVariantId) return;
+      const added = addToCart(selectedMacVariantId, selectedMacSpice);
+      if (added) {
+        expandedMacProteinId = null;
+        selectedMacVariantId = null;
+        macKeyboardStage = "";
+        macKeyboardHighlightId = null;
+        renderMenu();
+      }
+    }
+
+    function cancelMacKeyboardSelection() {
+      expandedMacProteinId = null;
+      selectedMacVariantId = null;
+      macKeyboardStage = "";
+      macKeyboardHighlightId = null;
+      renderMenu();
+    }
+
+    const macKeyboardShortcuts = { c: "chicken-patty", b: "beef-patty", s: "smoked-beef" };
+
+    function startOrAdvanceCartReview() {
+      const totalLines = cart.size;
+      if (!cartReviewActive) {
+        if (totalLines === 0) {
+          document.getElementById("saveOrderButton").click();
+          return;
+        }
+        cartReviewActive = true;
+        cartReviewIndex = 0;
+        renderCart();
+        return;
+      }
+      cartReviewIndex += 1;
+      if (cartReviewIndex >= totalLines) {
+        cartReviewActive = false;
+        cartReviewIndex = -1;
+        document.getElementById("saveOrderButton").click();
+        return;
+      }
+      renderCart();
+    }
+
+    function cancelCartReview() {
+      cartReviewActive = false;
+      cartReviewIndex = -1;
+      renderCart();
+    }
+
+    document.getElementById("customerName").addEventListener("keydown", event => {
+      if (event.key !== "Enter") return;
+      event.preventDefault();
+      document.getElementById("kitchenNotes").focus();
+    });
+
+    document.getElementById("kitchenNotes").addEventListener("keydown", event => {
+      if (event.key !== "Enter") return;
+      event.preventDefault();
+      document.getElementById("kitchenNotes").blur();
+      startOrAdvanceCartReview();
+    });
+
+    document.addEventListener("keydown", event => {
+      if (document.getElementById("newOrderModal").hidden) return;
+      const activeTag = document.activeElement && document.activeElement.tagName;
+      const isTypingField = ["INPUT", "TEXTAREA", "SELECT"].includes(activeTag);
+
+      if (!isTypingField && event.key === " ") {
+        document.getElementById("customerName").focus();
+        event.preventDefault();
+        return;
+      }
+
+      if (cartReviewActive) {
+        if (event.key === "Enter") { startOrAdvanceCartReview(); event.preventDefault(); }
+        else if (event.key === "Escape") { cancelCartReview(); event.preventDefault(); }
+        return;
+      }
+
+      if (isTypingField) return;
+      if (activeMenuCategory !== "Mac & Cheese") return;
+
+      if (event.key === "Escape" && macKeyboardStage) {
+        cancelMacKeyboardSelection();
+        event.preventDefault();
+        return;
+      }
+
+      if (macKeyboardStage === "" || macKeyboardStage === "highlighted") {
+        const proteinId = macKeyboardShortcuts[event.key.toLowerCase()];
+        if (proteinId) {
+          const protein = macCheeseProteins.find(row => row.id === proteinId);
+          if (protein && !toppingUnavailable(protein.id)) {
+            macKeyboardHighlightId = protein.id;
+            macKeyboardStage = "highlighted";
+            renderMenu();
+            event.preventDefault();
+          }
+          return;
+        }
+        if (macKeyboardStage === "highlighted" && event.key === "Enter") {
+          const protein = macCheeseProteins.find(row => row.id === macKeyboardHighlightId);
+          const variants = protein ? macProteinVariants(protein) : [];
+          if (protein && variants.length) {
+            expandedMacProteinId = protein.id;
+            selectedMacVariantId = variants[0].id;
+            selectedMacSpice = "Tidak Pedas";
+            macKeyboardStage = "sauce";
+            macKeyboardHighlightId = null;
+            renderMenu();
+            event.preventDefault();
+          }
+        }
+        return;
+      }
+
+      if (macKeyboardStage === "sauce") {
+        if (event.key === "ArrowLeft") { cycleMacSauce(-1); event.preventDefault(); }
+        else if (event.key === "ArrowRight") { cycleMacSauce(1); event.preventDefault(); }
+        else if (event.key === "Enter") { macKeyboardStage = "spice"; event.preventDefault(); }
+        return;
+      }
+
+      if (macKeyboardStage === "spice") {
+        if (event.key === "ArrowLeft") { cycleMacSpice(-1); event.preventDefault(); }
+        else if (event.key === "ArrowRight") { cycleMacSpice(1); event.preventDefault(); }
+        else if (event.key === "Enter") { confirmMacKeyboardAdd(); event.preventDefault(); }
+        return;
+      }
     });
     document.getElementById("cartItems").addEventListener("click", event => {
       const button = event.target.closest("[data-cart-change]");
