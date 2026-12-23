@@ -5858,7 +5858,144 @@
       kbdPaintMenu();
     }, true);
 
-    (async function initialize() {
+    /* ===== FITUR CEPAT KASIR ===== */
+    const fxTyping = () => {
+      const el = document.activeElement;
+      return el && ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName) && el.getClientRects().length > 0;
+    };
+    const fxOpen = () => [...document.querySelectorAll(".modal-backdrop:not([hidden])")].map(modal => modal.id);
+
+    /* 1. UANG PAS */
+    function fxExactCash() {
+      const order = activeOrders.find(row => String(row.id) === paymentOrderId);
+      if (!order) return;
+      document.getElementById("cashReceived").value = Number(order.total);
+      updateCashChange();
+    }
+    const fxExactButton = document.createElement("button");
+    fxExactButton.type = "button";
+    fxExactButton.textContent = "UANG PAS";
+    fxExactButton.style.gridColumn = "1 / -1";
+    fxExactButton.addEventListener("click", fxExactCash);
+    document.querySelector(".cash-presets").prepend(fxExactButton);
+
+    /* 3. BUNYI SAAT DAPUR SELESAI */
+    let fxAudio, fxWaiting = new Set();
+    const fxUnlock = () => {
+      fxAudio = fxAudio || new (window.AudioContext || window.webkitAudioContext)();
+      fxAudio.resume();
+    };
+    window.addEventListener("pointerdown", fxUnlock, true);
+    window.addEventListener("keydown", fxUnlock, true);
+    function fxTing() {
+      if (!fxAudio) return;
+      [880, 1320].forEach((pitch, i) => {
+        const tone = fxAudio.createOscillator();
+        const gain = fxAudio.createGain();
+        const start = fxAudio.currentTime + i * .18;
+        tone.frequency.value = pitch;
+        gain.gain.setValueAtTime(.4, start);
+        gain.gain.exponentialRampToValueAtTime(.001, start + .5);
+        tone.connect(gain).connect(fxAudio.destination);
+        tone.start(start);
+        tone.stop(start + .5);
+      });
+    }
+    const fxBaseActive = renderActiveOrders;
+    renderActiveOrders = function () {
+      fxBaseActive();
+      const ready = activeOrders.filter(order => order.kitchen_status === "ready" && fxWaiting.has(String(order.id)));
+      fxWaiting = new Set(activeOrders.filter(order => order.kitchen_status === "pending").map(order => String(order.id)));
+      if (ready.length) {
+        fxTing();
+        showToast(`${ready.map(order => orderNumber(order.id)).join(", ")} sudah siap!`);
+      }
+    };
+
+    /* 5. SERAHKAN TANPA KONFIRMASI, BISA DIBATALKAN */
+    const fxPending = new Map();
+    const fxStack = document.createElement("div");
+    fxStack.style.cssText = "position:fixed;left:16px;bottom:16px;z-index:40;display:grid;gap:8px";
+    document.body.append(fxStack);
+
+    handOverOrder = async function (orderId) {
+      const order = activeOrders.find(row => String(row.id) === String(orderId));
+      if (!order || order.status !== "completed") throw new Error("Pesanan harus dibayar sebelum diserahkan.");
+      if (order.kitchen_status === "pending") throw new Error("Pesanan harus selesai dari dapur sebelum diserahkan.");
+      const id = String(order.id);
+      if (fxPending.has(id)) return;
+      const bar = document.createElement("button");
+      bar.type = "button";
+      bar.className = "primary-button";
+      bar.textContent = `${orderNumber(id)} diserahkan · BATALKAN (Backspace)`;
+      const cancel = () => {
+        clearTimeout(timer);
+        fxPending.delete(id);
+        bar.remove();
+        showToast(`${orderNumber(id)} batal diserahkan.`);
+      };
+      const timer = setTimeout(async () => {
+        bar.remove();
+        try {
+          const query = new URLSearchParams({ id: `eq.${id}`, status: "eq.completed", handover_status: "eq.pending", kitchen_status: "neq.pending" });
+          const rows = await patchOrders(query, { handover_status: "handed_over", handed_over_at: new Date().toISOString() });
+          if (!rows || !rows.length) throw new Error("Status pesanan sudah berubah.");
+          await loadOrders();
+        } catch (error) {
+          reportError(error, `${orderNumber(id)} gagal diserahkan`);
+        } finally {
+          fxPending.delete(id);
+        }
+      }, 5000);
+      bar.addEventListener("click", cancel);
+      fxPending.set(id, cancel);
+      fxStack.append(bar);
+    };
+
+    /* 6. ANGKA JUMLAH SEBELUM PILIH MENU */
+    let fxQty = "";
+    const fxBaseAdd = addToCart;
+    addToCart = function (id, spiceLevel) {
+      const wanted = Number(fxQty) || 1;
+      let added = 0;
+      while (added < wanted && fxBaseAdd(id, spiceLevel)) added++;
+      if (added) {
+        fxQty = "";
+        if (wanted > 1) showToast(added < wanted ? `Stok cuma cukup ${added} porsi.` : `${added} porsi masuk keranjang.`);
+      }
+      return added > 0;
+    };
+    document.getElementById("openOrderModal").addEventListener("click", () => { fxQty = ""; });
+
+    window.addEventListener("keydown", event => {
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      const open = fxOpen();
+      const key = event.key;
+
+      /* 2. NAMA OTOMATIS */
+      if (key === "Enter" && event.target.id === "customerName" && !event.target.value.trim()) {
+        event.target.value = "Tanpa Nama";
+      }
+
+      /* 1. ENTER SAAT KOLOM UANG KOSONG = UANG PAS */
+      if (key === "Enter" && open.includes("paymentModal") && paymentKeyboardStage === "amount"
+        && paymentPresetIndex < 0 && !document.getElementById("cashReceived").value) {
+        fxExactCash();
+      }
+
+      if (fxTyping()) return;
+
+      if (key === "Backspace" && currentPage === "kasir" && !open.length && fxPending.size) {
+        event.preventDefault();
+        [...fxPending.values()].pop()();
+        return;
+      }
+
+      if (open.length !== 1 || open[0] !== "newOrderModal" || cartReviewActive) return;
+      if (key === "Escape") fxQty = "";
+      if (/^\d$/.test(key)) {
+        event.preventDefault();
+        fxQty = (fxQty + key).slice(-2).replace(/^0+/, "");
       try {
         await reloadData();
       } catch (error) {
