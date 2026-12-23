@@ -5438,7 +5438,9 @@
       renderCart();
     }
 
+    document.head.insertAdjacentHTML("beforeend", "<style>.payment-timing-choice:focus { outline: 4px solid #ffd43b; outline-offset: 2px; }</style>");
     document.getElementById("customerName").addEventListener("keydown", event => {
+      if (event.key === "Escape") event.target.blur();
       if (event.key !== "Enter") return;
       event.preventDefault();
       document.getElementById("kitchenNotes").focus();
@@ -5447,6 +5449,7 @@
     document.getElementById("kitchenNotes").addEventListener("keydown", event => {
       if (event.key !== "Enter") return;
       event.preventDefault();
+      event.stopPropagation();
       document.getElementById("kitchenNotes").blur();
       startOrAdvanceCartReview();
     });
@@ -5802,6 +5805,17 @@
           kbdPaintOrder();
           button.click();
         }
+        return;
+      }
+
+      /* POPUP WAKTU BAYAR */
+      if (open.includes("paymentTimingModal")) {
+        stop();
+        const pick = timing => document.querySelector(`[data-payment-timing="${timing}"]`);
+        if (key === "ArrowLeft") pick("before").focus();
+        if (key === "ArrowRight") pick("after").focus();
+        if (key === "Enter" && !event.repeat) document.activeElement?.closest("[data-payment-timing]")?.click();
+        if (key === "Escape") document.getElementById("paymentTimingModal").hidden = true;
         return;
       }
 
