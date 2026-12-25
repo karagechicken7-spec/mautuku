@@ -2353,7 +2353,7 @@
       const query = new URLSearchParams({ select: `id,customer_name,${notesColumn}total,status,payment_timing,kitchen_status,created_at`, kitchen_status: "eq.pending", status: "neq.cancelled", order: "created_at.asc" });
       const rows = await requestOrderRows(query);
       const orders = await attachOrderItems(rows);
-      kitchenOrders = orders.filter(order => !(order.payment_timing === "before" && order.status === "active") && order.items.some(item => item.name.startsWith("Mac & Cheese")));
+      kitchenOrders = orders.filter(order => order.items.some(item => item.name.startsWith("Mac & Cheese")));
       renderKitchenOrders();
       updateDatabaseStatus();
     }
@@ -6011,7 +6011,11 @@
       const ready = activeOrders.filter(order => order.kitchen_status === "ready" && fxWaiting.has(String(order.id)));
       fxWaiting = new Set(activeOrders.filter(order => order.kitchen_status === "pending").map(order => String(order.id)));
       if (ready.length) {
-        if (currentPage === "kasir") fxTing();
+        if (currentPage === "kasir") mtSpeak(ready.map(order => {
+          const name = String(order.customer_name || "").replace(/ · (Cash|QRIS)$/, "").trim();
+          const who = !name || name === "Tanpa Nama" ? `nomor ${Number(order.id)}` : `atas nama ${name}`;
+          return `Pesanan ${who} telah siap diserahkan.`;
+        }).join(" "));
         showToast(`${ready.map(order => orderNumber(order.id)).join(", ")} sudah siap!`);
       }
     };
@@ -6160,6 +6164,656 @@
     });
     document.getElementById("mtTestDapur").addEventListener("click", () => mtSpeak("Pesanan Mac and Cheese Diterima"));
     document.getElementById("mtTestKasir").addEventListener("click", () => mtSpeak("Pesanan Mac and Cheese Siap"));
+
+    /* ===== NAVIGASI BAR MINUMAN ===== */
+    document.head.insertAdjacentHTML("beforeend", `<style>
+      body.bn-on { padding-left: var(--bnw); } :root { --bnw: min(340px, 32vw); }
+      body.bn-on .modal-backdrop { left: var(--bnw); }
+      .bn { position: fixed; inset: 0 auto 0 0; z-index: 35; width: var(--bnw); overflow-y: auto; padding: 14px; background: #103d2e linear-gradient(rgba(255,255,255,.06) 1px, transparent 1px) 0 0 / 22px 22px; }
+      .bn h2 { margin: 0; color: #d8ed80; font: 400 30px "Lilita One", sans-serif; }
+      .bn-sub { margin: 0 0 14px; color: #fff; font: 700 21px "Caveat", cursive; }
+      .bn-x { float: right; border: 0; border-radius: 10px; padding: 8px 12px; background: #ffd43b; font-weight: 900; }
+      .bn-card { margin-bottom: 18px; padding: 12px; border-radius: 18px; background: #fffdf3; box-shadow: 0 6px 0 #d8ed80; }
+      .bn-card.done { opacity: .5; box-shadow: none; }
+      .bn label { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
+      .bn input { width: 26px; height: 26px; flex: 0 0 26px; accent-color: #176b48; }
+      .bn-name { flex: 1; font: 400 24px "Lilita One", sans-serif; color: #103d2e; overflow-wrap: anywhere; }
+      .bn-row { margin-top: 10px; padding-top: 10px; border-top: 2px dashed #cbd9c8; font-size: 18px; font-weight: 800; }
+      .bn-row b { color: #176b48; font: 400 24px "Lilita One", sans-serif; }
+      .bn-row.done .bn-text { text-decoration: line-through; opacity: .45; }
+      .bn-chip { display: inline-block; margin: 6px 5px 0 0; padding: 4px 11px; border: 2px solid #103d2e; border-radius: 99px; background: #ffd43b; box-shadow: 0 3px 0 #103d2e; font-size: 14px; transform: rotate(-3deg); }
+      .bn-chip.ice { background: #d8ed80; transform: rotate(2deg); } .bn-chip.hot { background: #c62828; color: #fff; }
+      .cx { grid-column: 1 / -1; } .cx button { margin: 3px 4px 0 0; padding: 6px 10px; border: 1.5px solid #176b48; border-radius: 99px; background: #fff; color: #103d2e; font-size: 10px; font-weight: 800; }
+      .cx button.on { background: #176b48; color: #fff; } .cx small { display: block; margin-top: 7px; font-weight: 900; }
+      .eo-banner { margin-bottom: 8px; padding: 10px 14px; border-radius: 10px; background: #ffd43b; color: #103d2e; font-weight: 900; }
+    </style>`);
+
+    const bnBar = document.createElement("aside");
+    bnBar.className = "bn";
+    document.body.append(bnBar);
+    const bnOpenButton = document.createElement("button");
+    bnOpenButton.type = "button";
+    bnOpenButton.className = "secondary-button";
+    bnOpenButton.textContent = "🥤 Buka Navigasi Bar";
+    document.querySelector("#pageKasir .heading-actions").prepend(bnOpenButton);
+
+    let bnOpen = localStorage.getItem("mtBarOpen") === "1";
+    let bnDone = new Set(JSON.parse(localStorage.getItem("mtBarDone") || "[]"));
+
+    function bnRender() {
+      const show = bnOpen && currentPage !== "simulator";
+      bnBar.hidden = !show;
+      document.body.classList.toggle("bn-on", show);
+      if (!show) return;
+      const orders = activeOrders.map(order => {
+        const drinks = order.items.filter(item => mtDrinkTypes[menu.find(m => m.id === item.menu_item_id)?.category])
+          .map(item => ({ ...item, key: `${order.id}|${item.name}|${item.quantity}` }));
+        return { order, drinks, done: drinks.every(d => bnDone.has(d.key)) };
+      }).filter(row => row.drinks.length).sort((a, b) => a.done - b.done);
+      const scroll = bnBar.scrollTop;
+      bnBar.innerHTML = `<button type="button" class="bn-x">✕</button><h2>DAFTAR MINUMAN</h2>
+        <p class="bn-sub">${orders.filter(o => !o.done).length} antrean, gas bikin! ✨</p>` +
+        (orders.map(({ order, drinks, done }) => `<article class="bn-card ${done ? "done" : ""}">
+          <label><input type="checkbox" data-all="${order.id}" ${done ? "checked" : ""}><span class="bn-name">${escapeHtml(order.customer_name || "Customer")}</span><small>${orderNumber(order.id)}</small></label>
+          ${drinks.map(d => {
+            const [name, ...notes] = d.name.split(" · ");
+            return `<label class="bn-row ${bnDone.has(d.key) ? "done" : ""}"><input type="checkbox" data-key="${escapeHtml(d.key)}" ${bnDone.has(d.key) ? "checked" : ""}>
+              <span class="bn-text"><b>${d.quantity}×</b> ${escapeHtml(name)}<br>${notes.map(n => `<span class="bn-chip ${n === "Hot" ? "hot" : n.includes("Ice") ? "ice" : ""}">${escapeHtml(n)}</span>`).join("")}</span></label>`;
+          }).join("")}
+        </article>`).join("") || `<p class="bn-sub">Belum ada minuman. Santai dulu 😎</p>`);
+      bnBar.scrollTop = scroll;
+    }
+    function bnToggle(open) {
+      bnOpen = open;
+      localStorage.setItem("mtBarOpen", open ? "1" : "0");
+      bnRender();
+    }
+    bnOpenButton.addEventListener("click", () => bnToggle(true));
+    bnBar.addEventListener("click", e => { if (e.target.closest(".bn-x")) bnToggle(false); });
+    bnBar.addEventListener("change", e => {
+      const { all, key } = e.target.dataset;
+      const keys = key ? [key] : activeOrders.find(o => String(o.id) === all).items.map(i => `${all}|${i.name}|${i.quantity}`);
+      keys.forEach(k => e.target.checked ? bnDone.add(k) : bnDone.delete(k));
+      localStorage.setItem("mtBarDone", JSON.stringify([...bnDone].slice(-500)));
+      bnRender();
+    });
+    const bnBaseActive = renderActiveOrders;
+    renderActiveOrders = function () { bnBaseActive(); bnRender(); };
+    const bnBaseSwitch = switchPage;
+    switchPage = function (name, load) { bnBaseSwitch(name, load); bnRender(); };
+    setInterval(() => { if (bnOpen && currentPage !== "kasir" && !isBusy) loadOrders().catch(console.error); }, 10000);
+    bnRender();
+
+    /* ===== CUSTOM SUGAR & ICE ===== */
+    let cxOpenKey = null;
+    const cxBaseCart = renderCart;
+    renderCart = function () {
+      cxBaseCart();
+      if (eoId) document.getElementById("saveOrderButton").textContent = "Simpan Perubahan";
+      const entries = [...cart].map(([key, qty]) => ({ key, ...cartEntry(key, qty) })).filter(e => e.item);
+      document.querySelectorAll("#cartItems .cart-line").forEach((line, i) => {
+        const e = entries[i];
+        if (!e || !mtDrinkTypes[e.item.category]) return;
+        const parts = e.spiceLevel.split(" · ");
+        const group = (title, type, options) => `<small>${title}</small>` + options.map((o, n) =>
+          `<button type="button" data-cx="${type}" data-value="${o}" class="${parts.includes(o) || (n === 0 && !options.some(x => parts.includes(x))) ? "on" : ""}">${o}</button>`).join("");
+        const box = document.createElement("div");
+        box.className = "cx";
+        box.dataset.line = e.key;
+        box.innerHTML = `<button type="button" data-cx="open">✎ Custom</button>` + (cxOpenKey === e.key
+          ? `<div>${group("SUGAR LEVEL", "sugar", ["Normal Sugar", "Less Sugar"])}${group("ICE", "ice", ["Normal Ice", "Less Ice", "Hot"])}</div>` : "");
+        line.append(box);
+      });
+    };
+    document.getElementById("cartItems").addEventListener("click", event => {
+      const button = event.target.closest("[data-cx]");
+      if (!button) return;
+      const key = button.closest(".cx").dataset.line;
+      const { cx, value } = button.dataset;
+      if (cx === "open") { cxOpenKey = cxOpenKey === key ? null : key; return renderCart(); }
+      const [id, suffix] = key.split("::");
+      const parts = suffix.split(" · ");
+      let sugar = parts.includes("Less Sugar") ? "Less Sugar" : "";
+      let ice = parts.find(p => p === "Less Ice" || p === "Hot") || "";
+      if (cx === "sugar") sugar = value === "Normal Sugar" ? "" : value;
+      else ice = value === "Normal Ice" ? "" : value;
+      const next = `${id}::${[sugar, ice].filter(Boolean).join(" · ")}`;
+      const merged = new Map();
+      cart.forEach((qty, k) => { const target = k === key ? next : k; merged.set(target, (merged.get(target) || 0) + qty); });
+      cart.clear();
+      merged.forEach((qty, k) => cart.set(k, qty));
+      cxOpenKey = next;
+      renderCart();
+    });
+
+    /* ===== EDIT PESANAN LEWAT KERANJANG ===== */
+    var eoId = null;
+    let eoDraft = null, eoHeld = {};
+    const eoField = id => document.getElementById(id);
+    const eoBanner = document.createElement("div");
+    eoBanner.className = "eo-banner";
+    eoBanner.hidden = true;
+    document.querySelector("#newOrderModal .order-modal-body").before(eoBanner);
+
+    const eoBaseStock = loadToppingStock;
+    loadToppingStock = async function () {
+      await eoBaseStock();
+      Object.entries(eoHeld).forEach(([id, qty]) => {
+        const stock = toppingStock.get(id);
+        if (stock && stock.remaining !== null) { stock.remaining += qty; stock.is_sold_out = false; }
+      });
+      renderMenu();
+    };
+
+    openEditOrder = async function (orderId) {
+      const order = activeOrders.find(o => String(o.id) === String(orderId));
+      if (!order || order.status !== "active" || order.kitchen_status === "ready") throw new Error("Pesanan ini sudah tidak bisa diedit.");
+      const lines = order.items.map(item => {
+        const product = menu.find(m => m.id === item.menu_item_id);
+        if (!product || !item.name.startsWith(product.name)) throw new Error(`Menu "${item.name}" sudah berubah atau nonaktif.`);
+        return [`${product.id}::${item.name.slice(product.name.length).replace(/^ · /, "")}`, Number(item.quantity)];
+      });
+      eoDraft = { cart: [...cart], name: eoField("customerName").value, notes: eoField("kitchenNotes").value };
+      eoId = order.id;
+      cart.clear();
+      eoHeld = {};
+      lines.forEach(([key, qty]) => {
+        cart.set(key, qty);
+        const topping = toppingIdForMenuItem(key.split("::")[0]);
+        if (topping) eoHeld[topping] = (eoHeld[topping] || 0) + qty;
+      });
+      eoField("customerName").value = order.customer_name || "";
+      eoField("kitchenNotes").value = order.kitchen_notes || "";
+      eoBanner.textContent = `✏️ Lagi ngedit pesanan ${orderNumber(order.id)} · ${order.customer_name}. Tutup (×) untuk batal.`;
+      eoBanner.hidden = false;
+      await loadToppingStock();
+      openNewOrderModal();
+    };
+
+    new MutationObserver(() => {
+      if (!eoField("newOrderModal").hidden || !eoId) return;
+      eoId = null;
+      eoHeld = {};
+      eoBanner.hidden = true;
+      cart.clear();
+      eoDraft.cart.forEach(([k, q]) => cart.set(k, q));
+      eoField("customerName").value = eoDraft.name;
+      eoField("kitchenNotes").value = eoDraft.notes;
+      renderCart();
+      loadToppingStock().catch(console.error);
+    }).observe(eoField("newOrderModal"), { attributes: true, attributeFilter: ["hidden"] });
+
+    document.addEventListener("click", event => {
+      if (!eoId || !event.target.closest("#saveOrderButton")) return;
+      event.stopImmediatePropagation();
+      runAction(async () => {
+        const name = eoField("customerName").value.trim();
+        if (!name || !cart.size) throw new Error("Nama dan isi keranjang wajib ada.");
+        const id = eoId;
+        await supabaseRequest("rpc/edit_pos_order_v2", { method: "POST", body: JSON.stringify({
+          p_order_id: Number(id),
+          p_customer_name: name,
+          p_kitchen_notes: eoField("kitchenNotes").value.trim(),
+          p_items: [...cart].map(([key, quantity]) => {
+            const e = cartEntry(key, quantity);
+            return { menu_item_id: e.id, item_name: e.name, quantity };
+          })
+        }) });
+        eoField("newOrderModal").hidden = true;
+        await loadOrders();
+        showToast(`Pesanan ${orderNumber(id)} diperbarui.`);
+      }, "Gagal menyimpan perubahan");
+    }, true);
+
+    /* ===== PESANAN PAGI: KETIK NGEBUT ===== */
+    document.head.insertAdjacentHTML("beforeend", `<style>
+      #morningOrderModal .modal-body > :not(.pg) { display: none !important; }
+      .pg input { width: 100%; padding: 15px; border: 2.5px solid #176b48; border-radius: 14px; font-size: 17px; font-weight: 800; box-shadow: 0 5px 0 #d8ed80; }
+      .pg-preview { min-height: 24px; margin: 12px 2px; font-size: 13px; font-weight: 800; color: #176b48; }
+      .pg-list { max-height: 45vh; overflow-y: auto; }
+      .pg-note { margin-bottom: 9px; padding: 12px; border: 1.5px solid #dfe9df; border-left: 6px solid #176b48; border-radius: 12px; background: #fffdf3; font-weight: 800; }
+      .pg-foot { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+      .pg-foot strong { margin-left: auto; font: 400 24px "Lilita One", sans-serif; }
+      .pg button { padding: 8px 13px; border: 1.5px solid #176b48; border-radius: 9px; background: #fff; font-weight: 900; }
+      .pg button.on, .pg .pg-save { background: #176b48; color: #fff; }
+      .pg-sum { margin: 10px 0; padding: 12px; border-radius: 10px; background: #ffd43b; font-weight: 900; }
+      .pg .pg-save { width: 100%; padding: 14px; }
+    </style>`);
+
+    const pgBox = document.createElement("div");
+    pgBox.className = "pg";
+    pgBox.innerHTML = `<input id="pgInput" autocomplete="off" placeholder="Ketik orderan dengan dipisahkan koma atau plus">
+      <div class="pg-preview"></div><div class="pg-list"></div><div class="pg-sum"></div>
+      <button type="button" class="pg-save">SIMPAN SEMUA</button>`;
+    document.querySelector("#morningOrderModal .modal-body").append(pgBox);
+    document.querySelector("#morningOrderModal .modal-head p").textContent = "Ketik 1 nota per baris lalu Enter.";
+    const pgInput = pgBox.querySelector("#pgInput");
+    let pgNotes = JSON.parse(localStorage.getItem("mtPagiDraft") || "[]");
+
+    const pgWords = text => text.toLowerCase()
+      .replace(/mac\s*(&|and|n)?\s*cheese|cheese/g, " ")
+      .replace(/\bteh\b/g, "tea").replace(/\bkopi\b/g, "coffee")
+      .split(/[^a-z0-9]+/).filter(w => w && w !== "es");
+
+    function pgSimilar(a, b) {
+      if (a === b) return 1;
+      if (a.length > 1 && b.startsWith(a)) return .9;
+      let row = [...Array(b.length + 1).keys()];
+      for (let i = 1; i <= a.length; i++) {
+        const next = [i];
+        for (let j = 1; j <= b.length; j++) next[j] = Math.min(next[j - 1] + 1, row[j] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+        row = next;
+      }
+      return 1 - row[b.length] / Math.max(a.length, b.length);
+    }
+
+    function pgFind(text) {
+      const short = { cp: "chicken-patty", bp: "beef-patty", sb: "smoked-beef" };
+      let words = pgWords(text);
+      const code = words.find(w => short[w]);
+      const protein = macCheeseProteins.find(p => p.id === short[code]);
+      let list = menu;
+      if (protein) {
+        list = menu.filter(m => m.name.startsWith(`${protein.prefix} — `));
+        words = words.filter(w => w !== code && w !== "mac");
+      }
+      const ranked = list.map(item => {
+        const names = pgWords(protein ? item.name.slice(protein.prefix.length) : item.name);
+        const score = words.length
+          ? words.reduce((sum, w) => sum + Math.max(0, ...names.map(n => pgSimilar(w, n))), 0) / words.length - .02 * Math.max(0, names.length - words.length)
+          : 1 - .02 * names.length;
+        return { item, score };
+      }).sort((a, b) => b.score - a.score);
+      if (!ranked[0] || ranked[0].score < .55) return null;
+      return { item: ranked[0].item, unsure: ranked[0].score < .75 || (ranked[1] && ranked[0].score - ranked[1].score < .02) };
+    }
+
+    function pgParse(raw) {
+      let text = raw.trim(), method = "";
+      const pay = text.match(/(^|[\s,]+)(qris|qriss|qrs|qis|qr|cash|cas|csh|tunai|kes)$/i);
+      if (pay) { method = pay[2][0].toLowerCase() === "q" ? "qris" : "cash"; text = text.slice(0, pay.index); }
+      const items = [], unknown = [];
+      text.split(/[,+]/).map(s => s.trim()).filter(Boolean).forEach(part => {
+        const [, qty, name] = part.match(/^(?:(\d+)\s*(?:x\s+)?)?(.*)$/i);
+        const found = name && pgFind(name);
+        if (!found) return unknown.push(part);
+        const same = items.find(i => i.id === found.item.id);
+        if (same) same.qty += Number(qty) || 1;
+        else items.push({ id: found.item.id, name: found.item.name, price: found.item.price, qty: Number(qty) || 1, unsure: found.unsure });
+      });
+      return { raw, method, items, unknown };
+    }
+
+    const pgTotal = note => note.items.reduce((sum, i) => sum + i.price * i.qty, 0);
+    const pgLines = note => note.items.map(i => `${i.qty} x ${escapeHtml(i.name)}${i.unsure ? " ⚠️ cek" : ""}`).join("<br>");
+
+    renderMorningOrderRows = function () {
+      localStorage.setItem("mtPagiDraft", JSON.stringify(pgNotes));
+      pgBox.querySelector(".pg-list").innerHTML = pgNotes.map((note, n) => `<div class="pg-note">${pgLines(note)}
+        <div class="pg-foot">
+          <button type="button" data-n="${n}" data-pay="cash" class="${note.method === "cash" ? "on" : ""}">CASH</button>
+          <button type="button" data-n="${n}" data-pay="qris" class="${note.method === "qris" ? "on" : ""}">QRIS</button>
+          <button type="button" data-n="${n}" data-act="edit">✎</button>
+          <button type="button" data-n="${n}" data-act="del">✕</button>
+          <strong>${rupiah(pgTotal(note))}</strong>
+        </div></div>`).reverse().join("");
+      const sum = method => rupiah(pgNotes.filter(n => n.method === method).reduce((s, n) => s + pgTotal(n), 0));
+      const unpaid = pgNotes.filter(n => !n.method).length;
+      pgBox.querySelector(".pg-sum").textContent = `${pgNotes.length} nota | Cash ${sum("cash")} | QRIS ${sum("qris")}${unpaid ? ` | ${unpaid} belum pilih bayar` : ""}`;
+    };
+
+    pgInput.addEventListener("input", () => {
+      const note = pgParse(pgInput.value);
+      pgBox.querySelector(".pg-preview").innerHTML = pgLines(note) + note.unknown.map(u => `<br>❓ ${escapeHtml(u)}`).join("");
+    });
+    pgInput.addEventListener("keydown", event => {
+      if (event.key !== "Enter") return;
+      event.preventDefault();
+      const note = pgParse(pgInput.value);
+      if (note.unknown.length) return showToast(`Tidak dikenali: ${note.unknown.join(", ")}`);
+      if (!note.items.length) return;
+      pgNotes.push(note);
+      pgInput.value = "";
+      pgBox.querySelector(".pg-preview").innerHTML = "";
+      renderMorningOrderRows();
+    });
+    pgBox.addEventListener("click", event => {
+      const button = event.target.closest("button");
+      if (!button) return;
+      if (button.classList.contains("pg-save")) return runAction(saveMorningOrders, "Pesanan pagi gagal disimpan", button);
+      const { n, pay, act } = button.dataset;
+      if (pay) pgNotes[n].method = pay;
+      if (act === "edit") {
+        const note = pgNotes.splice(n, 1)[0];
+        pgInput.value = `${note.raw.replace(/[\s,]*(qris|qriss|qrs|qis|qr|cash|cas|csh|tunai|kes)\s*$/i, "")}${note.method ? `, ${note.method}` : ""}`;
+        pgInput.focus();
+        pgInput.dispatchEvent(new Event("input"));
+      }
+      if (act === "del") pgNotes.splice(n, 1);
+      renderMorningOrderRows();
+    });
+
+    saveMorningOrders = async function () {
+      if (!pgNotes.length) throw new Error("Belum ada nota.");
+      if (pgNotes.some(n => !n.method)) throw new Error("Pilih Cash/QRIS di semua nota dulu.");
+      let saved = 0;
+      while (pgNotes.length) {
+        const note = pgNotes[0], total = pgTotal(note), now = new Date().toISOString();
+        const payload = { customer_name: "Pesanan Pagi", status: "completed", total, payment_method: note.method, payment_timing: "before",
+          handover_status: "handed_over", kitchen_status: "not_required", cash_received: note.method === "cash" ? total : null, change_amount: 0, paid_at: now };
+        if (handedOverAtAvailable) payload.handed_over_at = now;
+        const [order] = await supabaseRequest("orders", { method: "POST", headers: { Prefer: "return=representation" }, body: JSON.stringify(payload) });
+        try {
+          await supabaseRequest("order_items", { method: "POST", body: JSON.stringify(note.items.map(i => ({ order_id: order.id, menu_item_id: i.id, name: i.name, unit_price: i.price, quantity: i.qty }))) });
+        } catch (error) {
+          await supabaseRequest(`orders?id=eq.${order.id}`, { method: "DELETE" });
+          throw error;
+        }
+        for (const i of note.items) {
+          await deductToppingStockForMorningRow({ menuItemId: i.id, qty: i.qty });
+          const stock = toppingStock.get(toppingIdForMenuItem(i.id));
+          if (stock && stock.remaining !== null) stock.remaining = Math.max(0, stock.remaining - i.qty);
+        }
+        pgNotes.shift();
+        saved++;
+        renderMorningOrderRows();
+      }
+      document.getElementById("morningOrderModal").hidden = true;
+      await loadOrders();
+      await loadFinance();
+      showToast(`${saved} nota pesanan pagi tersimpan.`);
+    };
+    document.getElementById("openMorningOrderModal").addEventListener("click", () => pgInput.focus());
+
+    /* ===== DESAIN PESANAN PAGI ===== */
+    document.head.insertAdjacentHTML("beforeend", `<style>
+      #morningOrderModal .modal { display: flex; flex-direction: column; width: min(1000px,100%) !important; max-height: calc(100dvh - 40px); border: 3px solid #103d2e; border-radius: 24px; background: #f4f9e9; }
+      #morningOrderModal .modal-head { flex: none; border-bottom: 6px solid #ffd43b; background: #176b48 linear-gradient(rgba(255,255,255,.08) 1px, transparent 1px) 0 0 / 16px 16px; }
+      #morningOrderModal .modal-head h3 { color: #d8ed80; font: 400 32px "Lilita One", sans-serif; }
+      #morningOrderModal .modal-head p, #morningOrderModal .modal-kicker { color: #fff; font-size: 12px; }
+      #morningOrderModal .modal-body { min-height: 0; overflow-y: auto; }
+      #morningOrderModal .pg { display: grid; grid-template-columns: minmax(0,1.6fr) minmax(220px,1fr); gap: 18px; align-items: start; }
+      .pg-right { position: sticky; top: 0; }
+      .pg-tabs { display: flex; gap: 8px; margin-bottom: 14px; }
+      .pg .pg-tabs button { flex: 1; padding: 12px; border-radius: 99px; font: 400 17px "Lilita One", sans-serif; }
+      .pg .pg-list { max-height: none; overflow: visible; }
+      .pg .pg-note { border: 2px solid #103d2e; border-radius: 16px; background: #fff; box-shadow: 0 5px 0 #d8ed80; }
+      .pg .pg-sum { display: grid; gap: 14px; margin: 0 0 16px; padding: 0; background: none; }
+      .pg-stat { padding: 14px 16px; border: 2px solid #103d2e; border-radius: 18px; background: #fff; box-shadow: 0 5px 0 #103d2e; color: #103d2e; }
+      .pg-stat span { display: block; font: 700 21px "Caveat", cursive; }
+      .pg-stat strong { display: block; font: 400 30px "Lilita One", sans-serif; }
+      .pg-stat.total { background: #176b48; color: #d8ed80; } .pg-stat.cash { background: #d8ed80; } .pg-stat.qris { background: #ffd43b; }
+      .pg-warn { padding: 9px; border-radius: 10px; background: #c62828; color: #fff; text-align: center; }
+      .pg-manual select { width: 100%; margin: 10px 0; padding: 12px; border: 2px solid #176b48; border-radius: 12px; font-weight: 800; }
+      .pg-row { display: flex; gap: 8px; margin: 8px 0; } .pg .pg-row button { flex: 1; }
+      .pg .pg-row input { width: 90px; padding: 10px; }
+      .pg-draft div { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; font-weight: 800; border-bottom: 2px dashed #cbd9c8; }
+      .pg [hidden] { display: none; }
+      @media (max-width: 800px) { #morningOrderModal .pg { grid-template-columns: 1fr; } .pg-right { position: static; } }
+    </style>`);
+
+    pgBox.insertAdjacentHTML("afterbegin", `<div class="pg-left">
+      <div class="pg-tabs"><button type="button" data-tab="fast" class="on">⚡ Shortcut</button><button type="button" data-tab="manual">✍️ Manual</button></div>
+      <div class="pg-fast"></div>
+      <div class="pg-manual" hidden>
+        <input id="pgSearch" autocomplete="off" placeholder="🔍 Cari menu, Enter = tambah">
+        <select id="pgSelect"></select>
+        <div class="pg-row"><input id="pgQty" type="number" min="1" value="1" aria-label="Jumlah"><button type="button" data-mp="add">＋ Tambah item</button></div>
+        <div class="pg-draft"></div>
+        <div class="pg-row"><button type="button" data-mp="cash">💵 Jadikan nota CASH</button><button type="button" data-mp="qris">📱 Jadikan nota QRIS</button></div>
+      </div></div><div class="pg-right"></div>`);
+    const pgQ = selector => pgBox.querySelector(selector);
+    pgQ(".pg-fast").append(pgInput, pgQ(".pg-preview"));
+    pgQ(".pg-left").append(pgQ(".pg-list"));
+    pgQ(".pg-right").append(pgQ(".pg-sum"), pgQ(".pg-save"));
+    let pgDraft = [];
+
+    function pgOptions() {
+      const query = pgQ("#pgSearch").value.trim().toLowerCase().split(/\s+/);
+      pgQ("#pgSelect").innerHTML = menu.filter(m => query.every(w => m.name.toLowerCase().includes(w)))
+        .map(m => `<option value="${escapeHtml(m.id)}">${escapeHtml(m.name)} · ${rupiah(m.price)}</option>`).join("");
+    }
+    function pgDraftRender() {
+      pgQ(".pg-draft").innerHTML = pgDraft.map((i, n) => `<div><span>${i.qty} x ${escapeHtml(i.name)}</span><button type="button" data-rm="${n}">✕</button></div>`).join("");
+    }
+    function pgTab(tab) {
+      pgQ(".pg-fast").hidden = tab !== "fast";
+      pgQ(".pg-manual").hidden = tab !== "manual";
+      pgBox.querySelectorAll("[data-tab]").forEach(b => b.classList.toggle("on", b.dataset.tab === tab));
+      if (tab === "manual") pgOptions();
+      pgQ(tab === "manual" ? "#pgSearch" : "#pgInput").focus();
+    }
+    function pgAdd() {
+      const item = menu.find(m => m.id === pgQ("#pgSelect").value);
+      const qty = Number(pgQ("#pgQty").value);
+      if (!item || !Number.isInteger(qty) || qty < 1) return showToast("Cek menu dan jumlahnya.");
+      const same = pgDraft.find(i => i.id === item.id);
+      if (same) same.qty += qty;
+      else pgDraft.push({ id: item.id, name: item.name, price: item.price, qty });
+      pgQ("#pgQty").value = 1;
+      pgQ("#pgSearch").value = "";
+      pgOptions();
+      pgDraftRender();
+      pgQ("#pgSearch").focus();
+    }
+    pgQ("#pgSearch").addEventListener("input", pgOptions);
+    pgQ("#pgSearch").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); pgAdd(); } });
+    pgBox.addEventListener("click", event => {
+      const button = event.target.closest("button");
+      if (!button) return;
+      const { tab, mp, rm, act } = button.dataset;
+      if (tab) pgTab(tab);
+      if (act === "edit") pgTab("fast");
+      if (rm !== undefined) { pgDraft.splice(rm, 1); pgDraftRender(); }
+      if (mp === "add") pgAdd();
+      if (mp === "cash" || mp === "qris") {
+        if (!pgDraft.length) return showToast("Tambah item dulu.");
+        pgNotes.push({ raw: pgDraft.map(i => `${i.qty} ${i.name}`).join(", "), method: mp, items: pgDraft, unknown: [] });
+        pgDraft = [];
+        pgDraftRender();
+        renderMorningOrderRows();
+      }
+    });
+
+    const pgBaseRender = renderMorningOrderRows;
+    renderMorningOrderRows = function () {
+      pgBaseRender();
+      const total = list => list.reduce((s, n) => s + pgTotal(n), 0);
+      const card = (type, title, value, note) => `<div class="pg-stat ${type}"><span>${title}</span><strong>${value}</strong><small>${note}</small></div>`;
+      const by = method => pgNotes.filter(n => n.method === method);
+      const unpaid = pgNotes.filter(n => !n.method).length;
+      const portions = pgNotes.reduce((s, n) => s + n.items.reduce((q, i) => q + i.qty, 0), 0);
+      pgQ(".pg-sum").innerHTML =
+        card("total", "Total pagi ini", rupiah(total(pgNotes)), `${pgNotes.length} nota · ${portions} porsi`) +
+        card("cash", "💵 Cash", rupiah(total(by("cash"))), `${by("cash").length} nota`) +
+        card("qris", "📱 QRIS", rupiah(total(by("qris"))), `${by("qris").length} nota`) +
+        (unpaid ? `<div class="pg-warn">${unpaid} nota belum pilih bayar</div>` : "");
+    };
+
+    /* ===== PESANAN PAGI: FONT RAPI & MENU BESAR ===== */
+    document.head.insertAdjacentHTML("beforeend", `<style>
+      #morningOrderModal .modal { width: min(1320px,100%) !important; height: calc(100dvh - 32px); max-height: 940px; }
+      .pg .pg-tabs button, .pg-stat strong, .pg-foot strong { font-family: var(--font-display); font-weight: 700; }
+      .pg .pg-tabs button { font-size: 16px; border-radius: 12px; }
+      .pg-stat span { font: 700 13px var(--font-body); }
+      .pg-stat strong { margin: 4px 0; font-size: 30px; letter-spacing: -.5px; }
+      .pg-stat small { font-size: 12px; font-weight: 600; }
+      .pg #pgSelect { display: none; }
+      .pg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(175px,1fr)); gap: 10px; max-height: 42dvh; overflow-y: auto; margin: 6px 0 12px; padding: 2px 4px 6px 2px; }
+      .pg-grid h4 { grid-column: 1 / -1; margin: 8px 0 0; color: #103d2e; font: 700 16px var(--font-display); }
+      .pg .pg-grid button { display: flex; flex-direction: column; justify-content: space-between; gap: 10px; min-height: 100px; padding: 14px; border: 1.5px solid #cfdfca; border-top: 4px solid #176b48; border-radius: 12px; background: #fff; color: #1d2b22; text-align: left; font: 700 16px/1.3 var(--font-display); }
+      .pg .pg-grid button:hover { border-color: #176b48; background: #eff6dd; }
+      .pg-grid button span { font: 800 13px var(--font-body); color: #176b48; }
+      .pg-draft { font-size: 15px; }
+      .pg .pg-row button { padding: 14px; font-size: 14px; }
+    </style>`);
+
+    pgQ("#pgSelect").insertAdjacentHTML("afterend", `<div class="pg-grid"></div>`);
+    pgQ("#pgSearch").placeholder = "Cari menu, lalu klik kartu atau tekan Enter";
+    pgQ('[data-mp="add"]').hidden = true;
+    pgQ("#pgQty").insertAdjacentHTML("beforebegin", `<b style="align-self:center">Jumlah per klik</b>`);
+    pgQ("#pgQty").closest(".pg-row").after(pgQ(".pg-grid"));
+
+    function pgGrid() {
+      const found = [...pgQ("#pgSelect").options].map(o => menu.find(m => m.id === o.value)).filter(Boolean);
+      pgQ(".pg-grid").innerHTML = categories.map(category => {
+        const items = found.filter(m => m.category === category);
+        if (!items.length) return "";
+        return `<h4>${category === "Non Tea" ? "Non Coffee" : escapeHtml(category)}</h4>` + items.map(m =>
+          `<button type="button" data-pick="${escapeHtml(m.id)}">${escapeHtml(m.name.replace(/^Mac & Cheese /, ""))}<span>${rupiah(m.price)}</span></button>`).join("");
+      }).join("") || "<h4>Menu tidak ditemukan.</h4>";
+    }
+    const pgBaseOptions = pgOptions;
+    pgOptions = function () { pgBaseOptions(); pgGrid(); };
+    pgQ("#pgSearch").addEventListener("input", pgGrid);
+    pgQ(".pg-grid").addEventListener("click", event => {
+      const button = event.target.closest("[data-pick]");
+      if (!button) return;
+      pgQ("#pgSelect").value = button.dataset.pick;
+      pgAdd();
+      showToast("Ditambahkan ke nota.");
+    });
+
+    /* ===== RIWAYAT PEMAKAIAN TOPPING ===== */
+    document.head.insertAdjacentHTML("beforeend", `<style>
+      .topping-stock-grid { align-items: start; }
+      .rh-toggle { width: 100%; margin-top: 12px; padding: 11px; border: 1.5px solid #176b48; border-radius: 8px; background: #eff6dd; color: #103d2e; font-size: 12px; font-weight: 800; }
+      .rh-stats { display: grid; grid-template-columns: repeat(3,1fr); gap: 6px; margin-top: 10px; }
+      .rh-stats div { padding: 10px; border-radius: 8px; background: #176b48; color: #fff; font-size: 10px; font-weight: 700; }
+      .rh-stats strong { display: block; font: 700 22px var(--font-display); color: #d8ed80; }
+      .rh-list { max-height: 340px; overflow-y: auto; margin-top: 8px; }
+      .rh-item { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; margin-bottom: 7px; padding: 11px; border: 1px solid #dfe9df; border-left: 4px solid #176b48; border-radius: 8px; background: #fbfdf8; }
+      .rh-item strong { font: 700 14px var(--font-display); }
+      .rh-item small { color: #52645a; font-size: 11px; }
+      .rh-item b { text-align: right; color: #a52e27; font: 700 16px var(--font-display); }
+      .rh-item em { text-align: right; font-style: normal; font-size: 11px; font-weight: 800; color: #176b48; }
+    </style>`);
+
+    const rhOpen = new Set();
+    let rhOrders = null, rhStock = new Map(), rhError = "";
+
+    function rhDraw() {
+      document.querySelectorAll("#toppingStockCards .topping-stock-card").forEach((card, index) => {
+        const protein = macCheeseProteins[index];
+        card.querySelector(".rh-wrap")?.remove();
+        const open = rhOpen.has(protein.id);
+        const wrap = document.createElement("div");
+        wrap.className = "rh-wrap";
+        let html = "";
+        if (open && rhError) html = `<p>${escapeHtml(rhError)}</p>`;
+        else if (open && !rhOrders) html = "<p>Memuat riwayat...</p>";
+        else if (open) {
+          const rows = rhOrders.flatMap(order => order.items
+            .filter(item => item.name.startsWith(`${protein.prefix} — `))
+            .map(item => ({ order, qty: Number(item.quantity), detail: item.name.slice(protein.prefix.length + 3) })));
+          const current = rhStock.get(protein.id);
+          let left = current;
+          const list = rows.map(row => {
+            const after = left;
+            if (left != null) left += row.qty;
+            return `<div class="rh-item"><strong>${escapeHtml(row.order.customer_name || "Customer")}</strong><b>−${row.qty} porsi</b>
+              <small>${mtTime(new Date(row.order.created_at))} · ${orderNumber(row.order.id)}<br>${escapeHtml(row.detail)}</small>
+              <em>${after == null ? "" : `Sisa ${after}`}</em></div>`;
+          }).join("");
+          const used = rows.reduce((sum, row) => sum + row.qty, 0);
+          html = `<div class="rh-stats"><div>Terpakai hari ini<strong>${used}</strong></div><div>Transaksi<strong>${new Set(rows.map(r => r.order.id)).size}</strong></div><div>Sisa sekarang<strong>${current ?? "∞"}</strong></div></div>
+            <div class="rh-list">${list || '<p class="subtle-empty">Belum ada pemakaian hari ini.</p>'}</div>`;
+        }
+        wrap.innerHTML = `<button type="button" class="rh-toggle" data-rh="${protein.id}">${open ? "Tutup Riwayat ▲" : "Lihat Riwayat ▼"}</button>${html}`;
+        card.append(wrap);
+      });
+    }
+
+    async function rhLoad() {
+      try {
+        const start = new Date();
+        start.setHours(0, 0, 0, 0);
+        const query = new URLSearchParams({ select: "id,customer_name,created_at", status: "neq.cancelled", created_at: `gte.${start.toISOString()}`, order: "created_at.desc" });
+        const [orders, stock] = await Promise.all([
+          requestOrderRows(query, true).then(attachOrderItems),
+          supabaseRequest("topping_inventory?select=id,remaining")
+        ]);
+        rhOrders = orders;
+        rhStock = new Map(stock.map(row => [row.id, row.remaining]));
+        rhError = "";
+      } catch (error) {
+        console.error(error);
+        rhError = `Riwayat gagal dimuat: ${error.message}`;
+      }
+      rhDraw();
+    }
+
+    const rhBaseStock = renderToppingStock;
+    renderToppingStock = function () {
+      rhBaseStock();
+      rhDraw();
+      if (rhOpen.size) rhLoad();
+    };
+    document.getElementById("toppingStockCards").addEventListener("click", event => {
+      const button = event.target.closest("[data-rh]");
+      if (!button) return;
+      const id = button.dataset.rh;
+      if (rhOpen.has(id)) rhOpen.delete(id);
+      else { rhOpen.add(id); rhLoad(); }
+      rhDraw();
+    });
+    setInterval(() => { if (currentPage === "management" && rhOpen.size) rhLoad(); }, 20000);
+
+    /* ===== RIWAYAT TOPPING: TABEL + ADJUSTMENT ===== */
+    document.head.insertAdjacentHTML("beforeend", `<style>
+      .rh-table { max-height: 340px; overflow: auto; margin-top: 10px; border: 1.5px solid #cfdfca; border-radius: 10px; }
+      .rh-table table { width: 100%; border-collapse: collapse; font-size: 12px; }
+      .rh-table th { position: sticky; top: 0; padding: 9px 7px; background: #176b48; color: #fff; text-align: left; font: 700 11px var(--font-display); }
+      .rh-table td { padding: 9px 7px; border-bottom: 1px solid #e6eee3; font-weight: 600; }
+      .rh-table th:nth-child(n+3), .rh-table td:nth-child(n+3) { text-align: center; }
+      .rh-table td:last-child { font: 700 15px var(--font-display); color: #176b48; }
+      .rh-table tr.start td { background: #eff6dd; font-weight: 800; }
+      .rh-table tr.adj td { background: #fff3c4; font-weight: 800; }
+    </style>`);
+
+    const rhLog = () => JSON.parse(localStorage.getItem("mtStockLog") || "[]")
+      .filter(entry => localDateKey(new Date(entry.at)) === localDateKey(new Date()));
+
+    const rhBaseUpdate = updateToppingStock;
+    updateToppingStock = async function (id, remaining, isSoldOut) {
+      await rhBaseUpdate(id, remaining, isSoldOut);
+      if (remaining === null) return;
+      localStorage.setItem("mtStockLog", JSON.stringify([...rhLog(), { id, at: new Date().toISOString() }]));
+      rhStock.set(id, remaining);
+      rhDraw();
+    };
+
+    rhDraw = function () {
+      document.querySelectorAll("#toppingStockCards .topping-stock-card").forEach((card, index) => {
+        const protein = macCheeseProteins[index];
+        card.querySelector(".rh-wrap")?.remove();
+        const open = rhOpen.has(protein.id);
+        let html = "";
+        if (open && rhError) html = `<p>${escapeHtml(rhError)}</p>`;
+        else if (open && !rhOrders) html = "<p>Memuat riwayat...</p>";
+        else if (open) {
+          const usage = rhOrders.flatMap(order => order.items
+            .filter(item => item.name.startsWith(`${protein.prefix} — `))
+            .map(item => ({ at: order.created_at, name: order.customer_name || "Customer", qty: Number(item.quantity) })));
+          const events = [...usage, ...rhLog().filter(entry => entry.id === protein.id).map(entry => ({ at: entry.at, name: "ADJUSTMENT", qty: 0 }))]
+            .sort((a, b) => new Date(a.at) - new Date(b.at));
+          let left = rhStock.get(protein.id) ?? null;
+          for (let i = events.length - 1; i >= 0; i--) {
+            events[i].left = left;
+            if (left !== null) left += events[i].qty;
+          }
+          const show = value => value ?? "∞";
+          html = `<div class="rh-table"><table><thead><tr><th>WAKTU</th><th>NAMA CUST</th><th>PENGGUNAAN</th><th>SISA</th></tr></thead><tbody>
+            <tr class="start"><td colspan="3">Stock Awal</td><td>${show(left)}</td></tr>
+            ${events.map(e => `<tr class="${e.qty ? "" : "adj"}"><td>${mtTime(new Date(e.at))}</td><td>${escapeHtml(e.name)}</td><td>${e.qty || "-"}</td><td>${show(e.left)}</td></tr>`).join("")}
+          </tbody></table></div>`;
+        }
+        const wrap = document.createElement("div");
+        wrap.className = "rh-wrap";
+        wrap.innerHTML = `<button type="button" class="rh-toggle" data-rh="${protein.id}">${open ? "Tutup Riwayat ▲" : "Lihat Riwayat ▼"}</button>${html}`;
+        card.append(wrap);
+      });
+    };
 
     (async function initialize() {
       try {
