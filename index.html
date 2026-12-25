@@ -6912,6 +6912,644 @@
       }, "Menu gagal diaktifkan");
     });
 
+    /* ===== FOTO PARTY MIX + GRID SETTING KECIL ===== */
+    document.head.insertAdjacentHTML("beforeend", `<style>
+      #pageSetting .setting-photo-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+      #pageSetting .setting-photo-card { border-radius: 12px; }
+      #pageSetting .setting-photo-preview { aspect-ratio: auto; height: 105px; margin: 7px; }
+      #pageSetting .setting-photo-meta { gap: 6px; padding: 2px 9px 9px; }
+      #pageSetting .setting-photo-meta small { min-height: 0; }
+      #pageSetting .setting-photo-actions { flex-wrap: wrap; }
+      .mac-party-card.has-photo { grid-column: 1 / -1; min-height: 230px; justify-content: center; padding: 22px 26px; border: 3px solid #ffd43b; border-radius: 16px; background: repeating-conic-gradient(from 0deg at 75% 50%, rgba(216,237,128,.16) 0 9deg, transparent 9deg 18deg), #0c8b58; }
+      .mac-party-card.has-photo::before, .mac-party-card.has-photo .mac-party-title { display: none; }
+      .mac-party-card.has-photo .mac-menu-copy { position: relative; z-index: 2; flex-direction: column; align-items: flex-start; gap: 8px; max-width: 48%; margin: 0; padding: 0; border: 0; }
+      .mac-party-card.has-photo .mac-menu-copy h4 { font: 400 clamp(32px, 4vw, 58px)/1 "Lilita One", sans-serif; letter-spacing: 1px; text-shadow: 0 5px 0 #0b3b28; transform: rotate(-4deg); }
+      .mac-party-card.has-photo .mac-menu-copy h4::after { display: block; margin-top: 8px; color: #d8ed80; content: "Buat yang lagi ultah! 🎉"; font: 700 clamp(18px, 2vw, 27px) "Caveat", cursive; text-transform: none; text-shadow: none; }
+      .mac-party-card.has-photo .mac-menu-price { padding: 8px 16px; border: 3px solid #103d2e; border-radius: 12px; background: #ffd43b; box-shadow: 0 5px 0 #103d2e; font: 400 22px "Lilita One", sans-serif; transform: rotate(-4deg); }
+      .pm-photo { position: absolute; z-index: 1; top: 50%; right: 3%; width: min(310px, 55%); height: 310px; object-fit: contain; translate: 0 -50%; rotate: 9deg; filter: drop-shadow(-10px 14px 8px rgba(0,0,0,.35)); transition: rotate .2s, scale .2s; pointer-events: none; }
+      .mac-party-card.has-photo:hover .pm-photo { rotate: -3deg; scale: 1.08; }
+    </style>`);
+
+    const pmFile = "zz-party.png";
+    let pmPhoto = null;
+    const pmPanel = document.createElement("section");
+    pmPanel.className = "panel setting-panel mt-drink-setting";
+    pmPanel.innerHTML = `<div class="panel-head"><div><h3 class="panel-title">Foto Happy Birthday</h3><p class="panel-description">Untuk kartu Party Mix.</p></div></div>
+      <div class="setting-photo-grid"><article class="setting-photo-card"><div class="setting-photo-preview"><img alt="" hidden></div>
+      <div class="setting-photo-meta"><strong>Party Mix</strong><div class="setting-photo-actions"><input class="setting-file-input" id="pmInput" type="file" accept="image/jpeg,image/png,image/webp"><label class="secondary-button setting-upload-label" for="pmInput">Pilih Foto</label></div></div></article></div>`;
+    document.querySelector("#pageSetting .setting-panel").after(pmPanel);
+
+    function pmShow() {
+      if (!pmPhoto) return;
+      document.querySelectorAll("#menuSections .mac-party-card").forEach(card => {
+        if (card.querySelector(".pm-photo")) return;
+        const image = document.createElement("img");
+        image.className = "pm-photo";
+        image.hidden = true;
+        card.classList.add("has-photo");
+        card.prepend(image);
+        setProcessedPhotoSource(image, pmPhoto, "Happy Birthday Party Mix");
+      });
+    }
+    const pmBaseMenu = renderMenu;
+    renderMenu = function () { pmBaseMenu(); pmShow(); };
+
+    async function pmLoad() {
+      const rows = await storageRequest(`object/list/${DISPLAY_BUCKET}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ prefix: "", limit: 1000, offset: 0 })
+      });
+      const row = rows.find(r => r.name === pmFile);
+      if (!row) return;
+      pmPhoto = { url: `${SUPABASE_URL}/storage/v1/object/public/${DISPLAY_BUCKET}/${pmFile}?v=${encodeURIComponent(row.updated_at || row.created_at)}` };
+      setProcessedPhotoSource(pmPanel.querySelector("img"), pmPhoto, "Foto Party Mix");
+      renderMenu();
+    }
+    const pmBaseRefresh = refreshDisplayPhotos;
+    refreshDisplayPhotos = async function () { await pmBaseRefresh(); await pmLoad(); };
+
+    pmPanel.addEventListener("change", async event => {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      showToast("Memproses foto...");
+      try {
+        await storageRequest(`object/${DISPLAY_BUCKET}/${pmFile}`, {
+          method: "POST",
+          headers: { "Content-Type": "image/png", "x-upsert": "true", "cache-control": "max-age=0" },
+          body: await normalizeDisplayImage(file)
+        });
+        await pmLoad();
+        showToast("Foto Party Mix tersimpan.");
+      } catch (error) {
+        reportError(error, "Foto gagal diunggah");
+      } finally {
+        event.target.value = "";
+      }
+    });
+
+    /* ===== DASHBOARD ANALISIS PENJUALAN ===== */
+    document.head.insertAdjacentHTML("beforeend", `<style>
+      #pageGrafik > .stat-grid, #pageGrafik > .panel { display: none; }
+      #pageGrafik .page-heading h2 { font: 400 40px "Lilita One", sans-serif; color: #103d2e; }
+      #grafikPeriodTabs .category-tab { padding: 11px 18px; border: 2px solid #103d2e; border-radius: 99px; font-size: 12px; }
+      #grafikPeriodTabs .category-tab.active { background: #ffd43b; color: #103d2e; box-shadow: 0 4px 0 #103d2e; }
+      .an { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 18px; }
+      .an-wide { grid-column: 1 / -1; min-width: 0; }
+      .an-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px,1fr)); gap: 14px; }
+      .an-kpi, .an-card { border: 2px solid #103d2e; border-radius: 18px; background: #fffdf3; box-shadow: 0 6px 0 #103d2e; }
+      .an-kpi { padding: 16px 18px; color: #103d2e; }
+      .an-kpi:first-child { background: #176b48; color: #d8ed80; }
+      .an-kpi span { display: block; font: 700 22px "Caveat", cursive; }
+      .an-kpi strong { display: block; font: 400 32px "Lilita One", sans-serif; }
+      .an-kpi small { display: inline-block; margin-top: 6px; padding: 3px 9px; border-radius: 99px; background: #fff; color: #103d2e; font-weight: 800; }
+      .an-kpi small.down { background: #c62828; color: #fff; }
+      .an-card { min-width: 0; padding: 18px; }
+      .an-card h3 { margin: 0 0 14px; font: 400 24px "Lilita One", sans-serif; color: #103d2e; }
+      .an-tips { background: #d8ed80; }
+      .an-tips li { margin-bottom: 8px; font-size: 15px; font-weight: 700; }
+      .an-bars { display: flex; align-items: flex-end; gap: 8px; overflow-x: auto; padding-top: 4px; }
+      .an-col { display: grid; flex: 1 0 38px; justify-items: center; gap: 6px; font-size: 10px; font-weight: 800; color: #52645a; text-align: center; }
+      .an-col i { width: 100%; max-width: 70px; border-radius: 9px 9px 3px 3px; background: #176b48 linear-gradient(rgba(255,255,255,.14) 1px, transparent 1px) 0 0 / 12px 12px; }
+      .an-col.best i { background-color: #ffd43b; border: 2px solid #103d2e; }
+      .an-row { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 4px 12px; margin-bottom: 12px; font-size: 12px; font-weight: 800; }
+      .an-row div { grid-column: 1 / -1; height: 10px; border-radius: 99px; background: #e6eedd; }
+      .an-row div i { display: block; height: 100%; border-radius: 99px; background: #176b48; }
+      .an-slow div i { background: #e0902f; }
+      .an-btn { padding: 13px 20px; border: 2px solid #103d2e; border-radius: 12px; background: #176b48; color: #fff; font-weight: 800; box-shadow: 0 4px 0 #103d2e; }
+      @media (max-width: 900px) { .an { grid-template-columns: 1fr; } }
+    </style>`);
+
+    const anBox = document.createElement("div");
+    anBox.className = "an";
+    document.getElementById("pageGrafik").append(anBox);
+
+    const anTime = order => new Date(order.paid_at || order.created_at);
+    const anSum = list => list.reduce((total, order) => total + Number(order.total), 0);
+    const anShort = value => value >= 1e6 ? `${(value / 1e6).toFixed(1).replace(".", ",")}jt` : value ? `${Math.round(value / 1000)}rb` : "-";
+
+    function anRange() {
+      const now = new Date();
+      const start = new Date(now);
+      start.setHours(0, 0, 0, 0);
+      if (salesChartPeriod === "1tahun") start.setMonth(start.getMonth() - 11, 1);
+      else start.setDate(start.getDate() - (salesChartPeriod === "1bulan" ? 29 : 6));
+      const back = date => {
+        const copy = new Date(date);
+        if (salesChartPeriod === "1tahun") copy.setFullYear(copy.getFullYear() - 1);
+        else copy.setDate(copy.getDate() - (salesChartPeriod === "1bulan" ? 30 : 7));
+        return copy;
+      };
+      const between = (from, to) => paidOrders.filter(order => anTime(order) >= from && anTime(order) <= to);
+      return { current: between(start, now), previous: between(back(start), back(now)) };
+    }
+
+    function anBars(list) {
+      const max = Math.max(1, ...list.map(row => row.value));
+      return `<div class="an-bars">${list.map(row => `
+        <div class="an-col ${row.value === max ? "best" : ""}" title="${escapeHtml(row.label)}: ${rupiah(row.value)}">
+          <span>${anShort(row.value)}</span><i style="height:${Math.max(3, row.value / max * 180)}px"></i><span>${escapeHtml(row.label)}</span>
+        </div>`).join("")}</div>`;
+    }
+
+    function anRows(list, text, key = "qty") {
+      const max = Math.max(1, ...list.map(row => row[key]));
+      return list.map(row => `<div class="an-row"><span>${escapeHtml(row.name)}</span><span>${text(row)}</span><div><i style="width:${row[key] / max * 100}%"></i></div></div>`).join("") || "<p>Belum ada data.</p>";
+    }
+
+    renderSalesChart = function () {
+      document.querySelectorAll("#grafikPeriodTabs [data-period]").forEach(button => {
+        const active = button.dataset.period === salesChartPeriod;
+        button.classList.toggle("active", active);
+        button.setAttribute("aria-selected", String(active));
+      });
+      const { current, previous } = anRange();
+      const total = anSum(current), before = anSum(previous);
+      const average = (value, count) => count ? Math.round(value / count) : 0;
+      const sellingDays = new Set(current.map(order => localDateKey(anTime(order)))).size;
+
+      const items = new Map(menu.map(m => [m.name, { name: m.name, category: m.category, qty: 0, total: 0 }]));
+      const groups = new Map();
+      current.forEach(order => (order.items || []).forEach(item => {
+        const name = String(item.name).split(" · ")[0];
+        const category = menu.find(m => m.id === item.menu_item_id)?.category || "Lainnya";
+        const row = items.get(name) || { name, category, qty: 0, total: 0 };
+        const value = Number(item.quantity) * Number(item.unit_price);
+        row.qty += Number(item.quantity);
+        row.total += value;
+        items.set(name, row);
+        groups.set(category, (groups.get(category) || 0) + value);
+      }));
+      const all = [...items.values()];
+      const top = all.filter(row => row.qty).sort((a, b) => b.qty - a.qty).slice(0, 8);
+      const slow = all.filter(row => menu.some(m => m.name === row.name)).sort((a, b) => a.qty - b.qty).slice(0, 8);
+      const portions = all.reduce((sum, row) => sum + row.qty, 0);
+
+      /* Pesanan Pagi diinput belakangan, jadi jamnya tidak dihitung */
+      const live = current.filter(order => order.customer_name !== "Pesanan Pagi");
+      const hourList = live.map(order => anTime(order).getHours());
+      const hours = [];
+      if (hourList.length) for (let h = Math.min(...hourList); h <= Math.max(...hourList); h++) {
+        const matching = live.filter(order => anTime(order).getHours() === h);
+        hours.push({ label: `${String(h).padStart(2, "0")}.00`, value: anSum(matching), count: matching.length });
+      }
+      const peak = [...hours].sort((a, b) => b.count - a.count)[0];
+
+      const weekdays = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"].map((label, i) => {
+        const matching = current.filter(order => (anTime(order).getDay() + 6) % 7 === i);
+        return { label, value: average(anSum(matching), new Set(matching.map(order => localDateKey(anTime(order)))).size) };
+      });
+
+      const buckets = salesBuckets(salesChartPeriod);
+      const best = [...buckets].sort((a, b) => b.value - a.value)[0];
+      const qris = anSum(current.filter(order => order.payment_method === "qris"));
+      const share = value => total ? Math.round(value / total * 100) : 0;
+      const delta = (now, old) => {
+        if (!old) return "<small>Belum ada pembanding</small>";
+        const change = Math.round((now - old) / old * 100);
+        return `<small class="${change < 0 ? "down" : ""}">${change < 0 ? "▼" : "▲"} ${Math.abs(change)}% dari periode lalu</small>`;
+      };
+      const kpi = (title, value, note) => `<div class="an-kpi"><span>${title}</span><strong>${value}</strong>${note}</div>`;
+
+      const tips = current.length ? [
+        `🏆 Penjualan tertinggi: <b>${escapeHtml(best.label)}</b> (${rupiah(best.value)}).`,
+        peak ? `⏰ Jam paling ramai: <b>${peak.label}</b> (${peak.count} transaksi). Siapkan stok dan tenaga sebelum jam ini.` : "",
+        top[0] ? `🧀 Menu andalan: <b>${escapeHtml(top[0].name)}</b>, ${top[0].qty} porsi. Jaga stok bahannya.` : "",
+        slow[0] ? `🐢 Paling sepi: <b>${escapeHtml(slow[0].name)}</b>, ${slow[0].qty} porsi. Pertimbangkan promo atau bundling.` : "",
+        `📱 Pembayaran QRIS ${share(qris)}%, tunai ${100 - share(qris)}%.`
+      ].filter(Boolean) : ["Belum ada penjualan pada periode ini."];
+
+      const card = (title, body, type = "") => `<section class="an-card ${type}"><h3>${title}</h3>${body}</section>`;
+      anBox.innerHTML = `
+        <div class="an-wide an-kpis">
+          ${kpi("Omzet", rupiah(total), delta(total, before))}
+          ${kpi("Transaksi", current.length, delta(current.length, previous.length))}
+          ${kpi("Belanja per nota", rupiah(average(total, current.length)), delta(average(total, current.length), average(before, previous.length)))}
+          ${kpi("Omzet per hari jualan", rupiah(average(total, sellingDays)), `<small>${sellingDays} hari jualan</small>`)}
+          ${kpi("Porsi & gelas", portions, `<small>${(current.length ? portions / current.length : 0).toFixed(1).replace(".", ",")} per nota</small>`)}
+        </div>
+        ${card("Catatan buat manajemen", `<ul>${tips.map(tip => `<li>${tip}</li>`).join("")}</ul>`, "an-wide an-tips")}
+        ${card("Tren omzet", anBars(buckets), "an-wide")}
+        ${card("Jam ramai", hours.length ? anBars(hours) : "<p>Belum ada data.</p>", salesChartPeriod === "7hari" ? "an-wide" : "")}
+        ${salesChartPeriod === "7hari" ? "" : card("Rata-rata omzet per hari", anBars(weekdays))}
+        ${card("Menu terlaris", anRows(top, row => `${row.qty} porsi · ${rupiah(row.total)}`))}
+        ${card("Menu kurang laku", anRows(slow, row => `${row.qty} porsi`), "an-slow")}
+        ${card("Omzet per kategori", anRows([...groups].map(([name, value]) => ({ name, value })).sort((a, b) => b.value - a.value), row => `${rupiah(row.value)} · ${share(row.value)}%`, "value"), "an-wide")}
+        <div class="an-wide"><button type="button" class="an-btn" data-an-csv>⬇ Unduh data untuk Excel</button></div>`;
+    };
+
+    anBox.addEventListener("click", event => {
+      if (!event.target.closest("[data-an-csv]")) return;
+      const rows = [["Tanggal", "Jam", "Nota", "Customer", "Menu", "Qty", "Harga", "Subtotal", "Metode"]];
+      anRange().current.forEach(order => (order.items || []).forEach(item => rows.push([
+        localDateKey(anTime(order)), mtTime(anTime(order)), orderNumber(order.id), order.customer_name || "Customer",
+        item.name, item.quantity, Number(item.unit_price), Number(item.unit_price) * Number(item.quantity), methodName(order.payment_method)
+      ])));
+      const csv = rows.map(row => row.map(cell => `"${String(cell).replace(/^[=+\-@]/, "'$&").replace(/"/g, '""')}"`).join(";")).join("\r\n");
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv" }));
+      link.download = `penjualan-mautuku-${salesChartPeriod}-${todayKey}.csv`;
+      link.click();
+    });
+
+    document.getElementById("grafikPeriodTabs").addEventListener("click", event => {
+      const button = event.target.closest("[data-period]");
+      if (!button) return;
+      salesChartPeriod = button.dataset.period;
+      renderSalesChart();
+    });
+
+    const anBaseReports = renderReports;
+    renderReports = function () {
+      anBaseReports();
+      if (currentPage === "grafik") renderSalesChart();
+    };
+
+    /* ===== URUTAN MENU BISA DIGESER ===== */
+    document.head.insertAdjacentHTML("beforeend", `<style>
+      #menuSections .food-card, #menuSections .mac-menu-card[data-mac-protein], .pg .pg-grid button { cursor: grab; user-select: none; }
+      #menuSections img, .pg-grid img { -webkit-user-drag: none; }
+      .dg-ghost { opacity: .35; outline: 4px dashed #ffd43b; }
+    </style>`);
+
+    const dgItems = "[data-cart-add], [data-mac-protein], [data-pick]";
+    const dgId = el => el.dataset.cartAdd || el.dataset.macProtein || el.dataset.pick;
+    const dgKey = grid => grid.classList.contains("pg-grid") ? "mtOrderPagi" : "mtOrderMenu";
+    const dgLoad = key => JSON.parse(localStorage.getItem(key) || "[]");
+
+    function dgSort(grid) {
+      const saved = dgLoad(dgKey(grid));
+      const rank = el => saved.includes(dgId(el)) ? saved.indexOf(dgId(el)) : 9999;
+      const runs = [[]];
+      [...grid.children].forEach(el => el.matches(dgItems) ? runs[runs.length - 1].push(el) : runs.push([]));
+      runs.filter(run => run.length > 1).forEach(run => {
+        const sorted = [...run].sort((a, b) => rank(a) - rank(b));
+        if (sorted.every((el, i) => el === run[i])) return;
+        const after = run[run.length - 1].nextSibling;
+        sorted.forEach(el => grid.insertBefore(el, after));
+      });
+    }
+
+    function dgSave(grid) {
+      const key = dgKey(grid);
+      const ids = [...grid.children].filter(el => el.matches(dgItems)).map(dgId);
+      const list = dgLoad(key);
+      ids.forEach(id => { if (!list.includes(id)) list.push(id); });
+      let next = 0;
+      localStorage.setItem(key, JSON.stringify(list.map(id => ids.includes(id) ? ids[next++] : id)));
+    }
+
+    function dgApply() {
+      document.querySelectorAll("#menuSections .food-grid, #menuSections .mac-menu-grid, .pg-grid").forEach(grid => {
+        dgSort(grid);
+        if (!window.Sortable || Sortable.get(grid)) return;
+        Sortable.create(grid, {
+          draggable: dgItems,
+          filter: "input, .mac-menu-options",
+          preventOnFilter: false,
+          animation: 180,
+          delay: 200,
+          delayOnTouchOnly: true,
+          ghostClass: "dg-ghost",
+          onEnd: () => { dgSave(grid); kbdPaintMenu(); }
+        });
+      });
+    }
+
+    const dgObserver = new MutationObserver(() => {
+      dgApply();
+      dgObserver.takeRecords();
+      if (kbdGrid >= 0) kbdPaintMenu();
+    });
+    [document.getElementById("menuSections"), document.querySelector(".pg-grid")]
+      .forEach(root => dgObserver.observe(root, { childList: true }));
+
+    const dgScript = document.createElement("script");
+    dgScript.src = "https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.2/Sortable.min.js";
+    dgScript.onload = dgApply;
+    document.head.append(dgScript);
+
+    const dgReset = document.createElement("button");
+    dgReset.type = "button";
+    dgReset.className = "secondary-button";
+    dgReset.textContent = "↺ Reset urutan";
+    dgReset.addEventListener("click", () => {
+      localStorage.removeItem("mtOrderMenu");
+      localStorage.removeItem("mtOrderPagi");
+      renderMenu();
+      pgOptions();
+    });
+    document.getElementById("menuCount").before(dgReset);
+
+    /* ===== DISKON, GRATIS, PATUNGAN, TUTUP SHIFT ===== */
+    document.head.insertAdjacentHTML("beforeend", `<style>
+      #paymentModal .modal { max-height: calc(100dvh - 40px); overflow-y: auto; }
+      .kx { display: grid; gap: 8px; margin-bottom: 14px; }
+      .kx-row { display: grid; grid-template-columns: 1fr 1fr 90px 1fr auto; gap: 6px; align-items: center; }
+      .kx-row .field, .kx-row .select-field { padding: 9px; }
+      @media (max-width: 560px) { .kx-row { grid-template-columns: 1fr 1fr; } }
+    </style>`);
+
+    const kxBaseRows = requestOrderRows;
+    requestOrderRows = function (query, all) {
+      const next = new URLSearchParams(query);
+      const select = next.get("select") || "";
+      if (select.includes("total") && !select.includes("payments")) next.set("select", `${select},payments,discount_amount,discount_name`);
+      return kxBaseRows(next, all);
+    };
+
+    const kxPaid = (order, method) => order.payments
+      ? order.payments.filter(p => p.method === method).reduce((s, p) => s + Number(p.amount), 0)
+      : order.payment_method === method ? Number(order.total) : 0;
+    const kxBaseTotals = financeTotals;
+    financeTotals = function () {
+      const t = kxBaseTotals();
+      t.cash = t.orders.reduce((s, o) => s + kxPaid(o, "cash"), 0);
+      t.qris = t.orders.reduce((s, o) => s + kxPaid(o, "qris"), 0);
+      return t;
+    };
+
+    /* PEMBAYARAN */
+    let kxPromos = [], kxParts = null;
+    const kx = document.createElement("div");
+    kx.className = "kx";
+    kx.innerHTML = `<label class="field-label">Diskon / Gratis</label><select class="select-field" id="kxPromo" style="max-width:none"></select>
+      <div id="kxFree" hidden><input class="field" id="kxReason" placeholder="Alasan gratis (misal: kompensasi)"><input class="field" id="kxStaff" placeholder="Nama kasir"></div>
+      <button type="button" class="secondary-button" id="kxSplit">👥 Bayar campur / patungan</button><div id="kxRows" class="kx"></div>`;
+    document.querySelector("#paymentModal .method-options").before(kx);
+    const kxEl = id => document.getElementById(id);
+    const kxOrder = () => activeOrders.find(o => String(o.id) === paymentOrderId);
+    const kxFree = () => kxEl("kxPromo").value === "free";
+    function kxDiscount() {
+      const promo = kxPromos.find(p => String(p.id) === kxEl("kxPromo").value);
+      const total = Number(kxOrder()?.total || 0);
+      if (!promo) return { amount: 0, name: null };
+      const raw = promo.type === "percent" ? total * promo.value / 100 : Number(promo.value);
+      return { amount: Math.min(total, Math.round(raw)), name: promo.name };
+    }
+    const kxDue = () => Number(kxOrder()?.total || 0) - kxDiscount().amount;
+
+    const kxBaseChange = updateCashChange;
+    updateCashChange = function () {
+      kxBaseChange();
+      if (!kxOrder()) return;
+      const due = kxDue(), free = kxFree();
+      kxEl("paymentTotal").textContent = free ? `GRATIS (${rupiah(due)})` : rupiah(due);
+      kxEl("kxFree").hidden = !free;
+      kxEl("kxSplit").hidden = free;
+      kxEl("kxRows").hidden = free || !kxParts;
+      const single = !free && !kxParts;
+      document.querySelector("#paymentModal .method-options").hidden = !single;
+      kxEl("cashPaymentFields").hidden = !single || selectedPaymentMethod() !== "cash";
+      kxEl("qrisPaymentNote").hidden = !single || selectedPaymentMethod() !== "qris";
+      const received = Number(kxEl("cashReceived").value) || 0;
+      kxEl("cashChange").textContent = rupiah(Math.max(0, received - due));
+      let ok = selectedPaymentMethod() === "qris" || received >= due;
+      if (kxParts) {
+        const left = due - kxParts.reduce((s, p) => s + p.amount, 0);
+        ok = left === 0 && kxParts.every(p => p.amount > 0);
+        const info = kxEl("kxLeft");
+        if (info) info.textContent = left ? `${left > 0 ? "Kurang" : "Kelebihan"} ${rupiah(Math.abs(left))}` : "✅ Pas";
+        kxEl("kxRows").querySelectorAll("[data-change]").forEach(el => {
+          const p = kxParts[el.dataset.change];
+          el.textContent = p.method === "cash" && p.received > p.amount ? `Kembali ${rupiah(p.received - p.amount)}` : "";
+        });
+      }
+      if (free) ok = true;
+      kxEl("confirmPayment").disabled = isBusy || !ok;
+    };
+
+    function kxRows() {
+      kxEl("kxRows").innerHTML = !kxParts ? "" : kxParts.map((p, i) => `<div class="kx-row" data-i="${i}">
+        <input class="field" data-f="amount" type="number" placeholder="Bagiannya" value="${p.amount || ""}">
+        <select class="select-field" data-f="method"><option value="cash">Tunai</option><option value="qris" ${p.method === "qris" ? "selected" : ""}>QRIS</option></select>
+        <span data-change="${i}"></span>
+        <input class="field" data-f="received" type="number" placeholder="Uang diterima" value="${p.received || ""}">
+        <button type="button" class="danger-button" data-del="${i}">✕</button></div>`).join("")
+        + `<button type="button" class="secondary-button" data-add>＋ Orang</button><button type="button" class="secondary-button" data-even>Bagi rata</button><strong id="kxLeft"></strong>`;
+      updateCashChange();
+    }
+    const kxNew = () => ({ amount: 0, method: "cash", received: 0 });
+    kxEl("kxSplit").addEventListener("click", () => {
+      paymentKeyboardStage = "";
+      kxParts = kxParts ? null : [kxNew(), kxNew()];
+      kxRows();
+    });
+    kxEl("kxRows").addEventListener("input", e => {
+      const row = e.target.closest("[data-i]");
+      if (!row) return;
+      const field = e.target.dataset.f;
+      kxParts[row.dataset.i][field] = field === "method" ? e.target.value : Number(e.target.value);
+      updateCashChange();
+    });
+    kxEl("kxRows").addEventListener("click", e => {
+      const b = e.target.closest("button");
+      if (!b) return;
+      if ("add" in b.dataset) kxParts.push(kxNew());
+      if (b.dataset.del !== undefined && kxParts.length > 1) kxParts.splice(b.dataset.del, 1);
+      if ("even" in b.dataset) {
+        const each = Math.floor(kxDue() / kxParts.length);
+        kxParts.forEach((p, i) => p.amount = i ? each : kxDue() - each * (kxParts.length - 1));
+      }
+      kxRows();
+    });
+    kxEl("kxPromo").addEventListener("change", () => { paymentKeyboardStage = ""; updateCashChange(); });
+    kxEl("cashReceived").addEventListener("input", () => updateCashChange());
+    fxExactButton.addEventListener("click", () => { kxEl("cashReceived").value = kxDue(); updateCashChange(); });
+
+    async function kxLoadPromos() {
+      kxPromos = await supabaseRequest("promos?select=*&order=name.asc");
+      const chosen = kxEl("kxPromo").value;
+      kxEl("kxPromo").innerHTML = `<option value="">Tanpa diskon</option>${kxPromos.map(p => `<option value="${p.id}">${escapeHtml(p.name)}</option>`).join("")}<option value="free">🎁 Gratis / Kompensasi</option>`;
+      kxEl("kxPromo").value = chosen;
+      kxEl("kxList").innerHTML = kxPromos.map(p => `<div class="mt-k-line"><span>${escapeHtml(p.name)} · ${p.type === "percent" ? `${p.value}%` : rupiah(p.value)}</span><button type="button" class="danger-button" data-promo="${p.id}">Hapus</button></div>`).join("") || "<p>Belum ada promo.</p>";
+    }
+
+    const kxBaseOpen = openPayment;
+    openPayment = function (order) {
+      kxParts = null;
+      ["kxPromo", "kxReason", "kxStaff"].forEach(id => kxEl(id).value = "");
+      kxBaseOpen(order);
+      kxRows();
+      kxLoadPromos().catch(reportError);
+    };
+
+    const kxBaseConfirm = confirmPayment;
+    confirmPayment = async function () {
+      const order = kxOrder();
+      const free = kxFree(), discount = kxDiscount();
+      if (!order || (!free && !kxParts && !discount.amount)) return kxBaseConfirm();
+      const after = order.payment_timing === "after";
+      if (after && order.kitchen_status === "pending") throw new Error("Tunggu dapur selesai dulu.");
+      const reason = kxEl("kxReason").value.trim(), staff = kxEl("kxStaff").value.trim();
+      if (free && (!reason || !staff)) throw new Error("Isi alasan gratis dan nama kasir.");
+      const due = kxDue();
+      let method = free ? "cash" : selectedPaymentMethod();
+      let received = free ? due : method === "cash" ? Number(kxEl("cashReceived").value) : null;
+      if (kxParts && !free) {
+        if (kxParts.reduce((s, p) => s + p.amount, 0) !== due) throw new Error("Total patungan belum pas.");
+        const cash = kxParts.filter(p => p.method === "cash").reduce((s, p) => s + p.amount, 0);
+        method = cash >= due - cash ? "cash" : "qris";
+        received = cash;
+      } else if (method === "cash" && received < due) throw new Error("Uang diterima kurang.");
+      const change = !kxParts && method === "cash" ? received - due : 0;
+      const update = { status: "completed", payment_method: method, cash_received: received, change_amount: change, paid_at: new Date().toISOString(),
+        total: due, discount_amount: discount.amount, discount_name: discount.name,
+        payments: kxParts && !free ? kxParts.map(p => ({ method: p.method, amount: p.amount })) : null };
+      if (after) Object.assign(update, { handover_status: "handed_over", handed_over_at: update.paid_at });
+      const rows = await patchOrders(new URLSearchParams({ id: `eq.${order.id}`, status: "eq.active" }), update);
+      if (!rows?.length) throw new Error("Pembayaran tidak tersimpan.");
+      kxEl("paymentModal").hidden = true;
+      resetPaymentKeyboardState();
+      if (free) await supabaseRequest("cash_movements", { method: "POST", body: JSON.stringify({ business_date: todayKey, kind: "expense", payment_method: "cash", amount: due, description: `GRATIS ${orderNumber(order.id)}: ${reason}`, employee_name: staff }) });
+      paymentOrderId = null;
+      await loadOrders();
+      await loadFinance();
+      showToast("Pembayaran tersimpan.");
+      if (change > 0) {
+        kxEl("paymentChangeAmount").textContent = rupiah(change);
+        kxEl("paymentChangeModal").hidden = false;
+      }
+    };
+
+    const kxBaseEdit = openEditOrder;
+    openEditOrder = async function (id) {
+      if (activeOrders.find(o => String(o.id) === String(id))?.discount_amount > 0) throw new Error("Pesanan berdiskon tidak bisa diedit.");
+      return kxBaseEdit(id);
+    };
+
+    /* KELOLA PROMO */
+    document.getElementById("pageManagement").insertAdjacentHTML("beforeend", `<section class="panel form-card"><h2 class="panel-title">Tambah Diskon/Promo</h2>
+      <form id="kxForm" class="form-grid"><input class="field" id="kxName" required placeholder="Nama promo"><select class="select-field" id="kxType"><option value="percent">Persen (%)</option><option value="amount">Potongan rupiah</option></select>
+      <input class="field" id="kxValue" type="number" min="1" required placeholder="Nilai"><button class="primary-button">Simpan Promo</button></form><div id="kxList"></div></section>`);
+    kxEl("kxForm").addEventListener("submit", e => {
+      e.preventDefault();
+      runAction(async () => {
+        const type = kxEl("kxType").value, value = Number(kxEl("kxValue").value);
+        if (type === "percent" && value > 100) throw new Error("Maksimal 100%.");
+        await supabaseRequest("promos", { method: "POST", body: JSON.stringify({ name: kxEl("kxName").value.trim(), type, value }) });
+        e.target.reset();
+        await kxLoadPromos();
+      });
+    });
+    kxEl("kxList").addEventListener("click", e => {
+      const id = e.target.dataset.promo;
+      if (id) runAction(async () => { await supabaseRequest(`promos?id=eq.${id}`, { method: "DELETE" }); await kxLoadPromos(); });
+    });
+    kxLoadPromos().catch(console.error);
+
+    /* TUTUP SHIFT */
+    const tsMoney = [100000, 50000, 20000, 10000, 5000, 2000, 1000, 500];
+    let tsExpected = 0, tsQris = 0;
+    document.body.insertAdjacentHTML("beforeend", `<div class="modal-backdrop" id="tsModal" hidden><section class="modal" style="max-height:90dvh;overflow-y:auto">
+      <div class="modal-head"><h3>Tutup Shift</h3><button type="button" class="close-button" id="tsClose">×</button></div><div class="modal-body kx">
+      <input class="field" id="tsName" placeholder="Nama kasir">
+      ${tsMoney.map(v => `<label class="mt-k-line">${rupiah(v)}<input class="field" style="width:100px" type="number" min="0" data-ts="${v}" placeholder="lembar"></label>`).join("")}
+      <div class="payment-total" id="tsResult"></div><input class="field" id="tsNote" placeholder="Catatan selisih (opsional)">
+      <button type="button" class="primary-button" id="tsSave">Simpan Tutup Shift</button></div></section></div>`);
+    const tsCounted = () => [...document.querySelectorAll("[data-ts]")].reduce((s, i) => s + i.dataset.ts * i.value, 0);
+    function tsShow() {
+      const diff = tsCounted() - tsExpected;
+      kxEl("tsResult").innerHTML = `<span>Sistem ${rupiah(tsExpected)}<br>Dihitung ${rupiah(tsCounted())}</span><strong>${diff ? `${diff > 0 ? "Lebih" : "Kurang"} ${rupiah(Math.abs(diff))}` : "Pas ✅"}</strong>`;
+    }
+    const tsButton = document.createElement("button");
+    tsButton.type = "button";
+    tsButton.className = "secondary-button";
+    tsButton.textContent = "🔒 Tutup Shift";
+    document.querySelector("#pageKasir .heading-actions").prepend(tsButton);
+    tsButton.addEventListener("click", () => runAction(async () => {
+      const [registers, moves] = await Promise.all([
+        supabaseRequest(`cash_registers?business_date=eq.${todayKey}`),
+        supabaseRequest(`cash_movements?business_date=eq.${todayKey}&payment_method=eq.cash`),
+        loadOrders()]);
+      const today = paidOrders.filter(o => localDateKey(new Date(o.paid_at || o.created_at)) === todayKey);
+      tsExpected = Number(registers[0]?.opening_balance || 0) + today.reduce((s, o) => s + kxPaid(o, "cash"), 0)
+        + moves.reduce((s, m) => s + (m.kind === "expense" ? -1 : 1) * Number(m.amount), 0);
+      tsQris = today.reduce((s, o) => s + kxPaid(o, "qris"), 0);
+      document.querySelectorAll("#tsModal input").forEach(i => i.value = "");
+      tsShow();
+      kxEl("tsModal").hidden = false;
+    }, "Gagal membuka tutup shift"));
+    kxEl("tsModal").addEventListener("input", tsShow);
+    kxEl("tsClose").addEventListener("click", () => kxEl("tsModal").hidden = true);
+    kxEl("tsSave").addEventListener("click", () => runAction(async () => {
+      const cashier = kxEl("tsName").value.trim();
+      if (!cashier) throw new Error("Isi nama kasir.");
+      await supabaseRequest("shift_closings", { method: "POST", body: JSON.stringify({ business_date: todayKey, cashier, expected: tsExpected, counted: tsCounted(), qris: tsQris, note: kxEl("tsNote").value.trim() }) });
+      kxEl("tsModal").hidden = true;
+      showToast("Tutup shift tersimpan.");
+    }));
+
+    /* HALAMAN TAMBAHAN DI PDF */
+    const kxBaseSave = mtSavePdf;
+    mtSavePdf = async function (canvases, filename, message) {
+      if (!filename.includes("Laporan Penjualan Harian")) return kxBaseSave(canvases, filename, message);
+      try {
+        const shifts = await supabaseRequest(`shift_closings?business_date=eq.${reportKey}&order=created_at.asc`);
+        const orders = financeTotals().orders;
+        const sections = [
+          ["TUTUP SHIFT", shifts.map(s => `${mtTime(new Date(s.created_at))} ${s.cashier} | Sistem ${rupiah(s.expected)} | Fisik ${rupiah(s.counted)} | Selisih ${rupiah(s.counted - s.expected)}${s.note ? ` | ${s.note}` : ""}`)],
+          ["DISKON / PROMO", orders.filter(o => o.discount_amount > 0).map(o => `${orderNumber(o.id)} ${o.discount_name} : -${rupiah(o.discount_amount)}`)],
+          ["GRATIS / KOMPENSASI", todayMovements.filter(m => m.description.startsWith("GRATIS")).map(m => `${m.description} (${m.employee_name}) : ${rupiah(m.amount)}`)],
+          ["BAYAR CAMPUR", orders.filter(o => o.payments).map(o => `${orderNumber(o.id)} : ${o.payments.map(p => `${methodName(p.method)} ${rupiah(p.amount)}`).join(" + ")}`)]
+        ];
+        let page, y;
+        const add = () => { page = mtPage(1240, 1754); canvases.push(page.canvas); y = 90; };
+        add();
+        sections.forEach(([title, lines]) => {
+          if (y > 1600) add();
+          page.text(title, 60, y, mtFont(32, "title", 400), MT.deep);
+          y += 44;
+          (lines.length ? lines : ["Tidak ada."]).forEach(line => page.wrap(line, 1100, mtFont(18)).forEach(part => {
+            if (y > 1690) add();
+            page.text(part, 70, y, mtFont(18));
+            y += 30;
+          }));
+          y += 36;
+        });
+      } catch (error) {
+        reportError(error, "Lampiran PDF gagal dimuat");
+      }
+      kxBaseSave(canvases, filename, message);
+    };
+
+    /* ===== TOMBOL KASIR DIRINGKAS ===== */
+    document.head.insertAdjacentHTML("beforeend", `<style>
+      .km { position: relative; }
+      .km summary { display: flex; align-items: center; min-height: 52px; padding: 0 20px; border: 2px solid #176b48; border-radius: 12px; background: #fff; color: #103d2e; font-size: 14px; font-weight: 800; cursor: pointer; list-style: none; }
+      .km summary::-webkit-details-marker { display: none; }
+      .km[open] summary { background: #eff6dd; }
+      .km-list { position: absolute; top: calc(100% + 8px); right: 0; z-index: 30; display: grid; gap: 6px; width: min(290px, 80vw); padding: 10px; border: 2px solid #103d2e; border-radius: 16px; background: #fffdf3; box-shadow: 0 6px 0 #103d2e; }
+      .km-list > button { justify-content: flex-start; width: 100%; min-height: 56px; font-size: 14px; text-align: left; }
+      .km-list small { display: block; margin-top: 2px; color: #66766b; font-size: 11px; font-weight: 600; }
+      #pageKasir #openOrderModal { min-height: 52px; padding: 0 26px; font-size: 15px; }
+    </style>`);
+
+    const kmActions = document.querySelector("#pageKasir .heading-actions");
+    const km = document.createElement("details");
+    km.className = "km";
+    km.innerHTML = `<summary>☰ Lainnya</summary><div class="km-list"></div>`;
+
+    [
+      [document.getElementById("openMorningOrderModal"), "🌅 Pesanan Pagi", "Input nota dari catatan buku"],
+      [bnOpenButton, "🥤 Daftar Minuman", "Antrean minuman di samping layar"],
+      [kmActions.querySelector('[data-refresh-page="kasir"]'), "Muat ulang", "Kalau pesanan belum muncul"],
+      [[...kmActions.querySelectorAll("button")].find(b => b.textContent.includes("Tutup Shift")), "🔒 Tutup Shift", "Hitung uang di akhir jaga"]
+    ].forEach(([button, title, note]) => {
+      if (!button) return;
+      button.innerHTML = `<span>${title}<small>${note}</small></span>`;
+      km.lastElementChild.append(button);
+    });
+
+    kmActions.append(km, document.getElementById("openOrderModal"));
+
+    document.addEventListener("click", event => {
+      if (!km.contains(event.target) || event.target.closest(".km-list button")) km.open = false;
+    });
+    document.addEventListener("keydown", event => {
+      if (event.key === "Escape") km.open = false;
+    });
+
     (async function initialize() {
       try {
         await reloadData();
