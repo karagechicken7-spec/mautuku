@@ -6815,6 +6815,103 @@
       });
     };
 
+    /* ===== FOTO PER MINUMAN ===== */
+    const piPhotos = {};
+    const piFile = id => `zz-item-${id}.png`;
+    const piPanel = document.createElement("section");
+    piPanel.className = "panel setting-panel mt-drink-setting";
+    document.getElementById("pageSetting").append(piPanel);
+
+    function piDraw() {
+      const drinks = menu.filter(m => mtDrinkTypes[m.category]);
+      piPanel.innerHTML = `<div class="panel-head"><div><h3 class="panel-title">Foto per Minuman</h3><p class="panel-description">Yang belum diisi otomatis pakai foto induk kategorinya.</p></div></div>
+        <div class="setting-photo-grid">${drinks.map((m, i) => `<article class="setting-photo-card"><div class="setting-photo-preview"><img data-pi-preview="${i}" alt="" hidden></div>
+          <div class="setting-photo-meta"><strong>${escapeHtml(m.name)}</strong><small>${piPhotos[m.id] ? "Foto sendiri" : `Foto induk ${mtDrinkTypes[m.category].label}`}</small>
+          <div class="setting-photo-actions"><input class="setting-file-input" id="piInput${i}" data-pi="${escapeHtml(m.id)}" type="file" accept="image/jpeg,image/png,image/webp"><label class="secondary-button setting-upload-label" for="piInput${i}">Pilih Foto</label>
+          ${piPhotos[m.id] ? `<button type="button" class="text-link-button" data-pi-reset="${escapeHtml(m.id)}">Pakai foto induk</button>` : ""}</div></div></article>`).join("")}</div>`;
+      drinks.forEach((m, i) => setProcessedPhotoSource(piPanel.querySelector(`[data-pi-preview="${i}"]`), piPhotos[m.id] || mtDrinkPhotos[m.category], m.name));
+    }
+
+    async function piLoad() {
+      const rows = await storageRequest(`object/list/${DISPLAY_BUCKET}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ prefix: "", limit: 1000, offset: 0 })
+      });
+      menu.forEach(m => {
+        const row = rows.find(r => r.name === piFile(m.id));
+        if (row) piPhotos[m.id] = { url: `${SUPABASE_URL}/storage/v1/object/public/${DISPLAY_BUCKET}/${row.name}?v=${encodeURIComponent(row.updated_at || row.created_at)}` };
+        else delete piPhotos[m.id];
+      });
+      piDraw();
+      renderMenu();
+    }
+
+    const piBaseShow = mtShowPhoto;
+    mtShowPhoto = function (image, category) {
+      const photo = piPhotos[image.closest("[data-cart-add]")?.dataset.cartAdd];
+      if (!photo) return piBaseShow(image, category);
+      mtDrinkImage(photo).then(url => { image.src = url; image.hidden = false; }).catch(console.error);
+    };
+    const piBaseRefresh = refreshDisplayPhotos;
+    refreshDisplayPhotos = async function () { await piBaseRefresh(); await piLoad(); };
+
+    piPanel.addEventListener("change", async event => {
+      const input = event.target.closest("[data-pi]");
+      if (!input || !input.files[0]) return;
+      showToast("Memproses foto...");
+      try {
+        const blob = await normalizeDisplayImage(input.files[0]);
+        await storageRequest(`object/${DISPLAY_BUCKET}/${piFile(input.dataset.pi)}`, {
+          method: "POST",
+          headers: { "Content-Type": "image/png", "x-upsert": "true", "cache-control": "max-age=0" },
+          body: blob
+        });
+        await piLoad();
+        showToast("Foto minuman tersimpan.");
+      } catch (error) {
+        reportError(error, "Foto gagal diunggah");
+      }
+    });
+    piPanel.addEventListener("click", event => {
+      const button = event.target.closest("[data-pi-reset]");
+      if (!button) return;
+      runAction(async () => {
+        await storageRequest(`object/${DISPLAY_BUCKET}/${piFile(button.dataset.piReset)}`, { method: "DELETE" });
+        await piLoad();
+      }, "Gagal kembali ke foto induk");
+    });
+
+    /* ===== MENU NONAKTIF ===== */
+    const naBaseAdmin = renderAdminMenu;
+    renderAdminMenu = function () {
+      naBaseAdmin();
+      supabaseRequest("menu_items?select=id,name,category,price&is_active=eq.false&order=category.asc,name.asc").then(rows => {
+        const root = document.getElementById("adminMenuTable");
+        root.querySelector(".na-box")?.remove();
+        if (!rows.length) return;
+        root.insertAdjacentHTML("beforeend", `<div class="na-box" style="margin-top:22px;padding:14px;border:2px dashed #c62828;border-radius:14px;background:#fff6f3">
+          <h3 class="panel-title">Menu Nonaktif (${rows.length})</h3>
+          <table class="data-table"><tbody>${rows.map(m => `<tr><td class="table-main">${escapeHtml(m.name)} <span class="payment-tag" style="background:#c62828;color:#fff">NONAKTIF</span></td>
+            <td>${escapeHtml(m.category)}</td><td>${rupiah(m.price)}</td>
+            <td><button type="button" class="primary-button" data-enable="${escapeHtml(m.id)}">Aktifkan Lagi</button></td></tr>`).join("")}</tbody></table></div>`);
+      }).catch(error => reportError(error, "Menu nonaktif gagal dimuat"));
+    };
+    document.getElementById("adminMenuTable").addEventListener("click", event => {
+      const button = event.target.closest("[data-enable]");
+      if (!button) return;
+      runAction(async () => {
+        const rows = await supabaseRequest(`menu_items?id=eq.${encodeURIComponent(button.dataset.enable)}`, {
+          method: "PATCH",
+          headers: { Prefer: "return=representation" },
+          body: JSON.stringify({ is_active: true })
+        });
+        if (!rows || !rows.length) throw new Error("Database menolak perubahan.");
+        await loadMenu();
+        showToast("Menu aktif lagi.");
+      }, "Menu gagal diaktifkan");
+    });
+
     (async function initialize() {
       try {
         await reloadData();
