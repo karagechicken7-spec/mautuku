@@ -7673,6 +7673,85 @@
       psEl("movementDescription").value = psName(row).replace(/ \(diedit [\d.:]+\)$/, "");
     });
 
+    /* ===== BAYAR CAMPUR: TUNAI + QRIS ===== */
+    kxEl("kxSplit").textContent = "🔀 Bayar campur (Tunai + QRIS)";
+
+    kxRows = function () {
+      kxEl("kxRows").innerHTML = !kxParts ? "" : `
+        <label class="field-label" for="bcCash">Bayar tunai berapa?</label>
+        <input class="field" id="bcCash" type="number" min="0" placeholder="Contoh: 2000" autocomplete="off">
+        <div class="cash-change"><span>Sisanya QRIS</span><strong id="bcInfo">-</strong></div>`;
+      if (kxParts) {
+        mtMoneyInput(kxEl("bcCash"));
+        kxEl("bcCash").addEventListener("input", () => updateCashChange());
+        kxEl("bcCash").focus();
+      }
+      updateCashChange();
+    };
+
+    const bcBaseChange = updateCashChange;
+    updateCashChange = function () {
+      const input = kxEl("bcCash");
+      if (kxParts && input && kxOrder()) {
+        const cash = Number(input.value);
+        const qris = Math.max(0, kxDue() - cash);
+        kxParts = [{ method: "cash", amount: cash, received: 0 }, { method: "qris", amount: qris, received: 0 }];
+        kxEl("bcInfo").textContent = cash > 0 && qris > 0 ? rupiah(qris) : "-";
+      }
+      bcBaseChange();
+    };
+
+    const bcBaseConfirm = confirmPayment;
+    confirmPayment = async function () {
+      if (!kxParts || kxFree()) return bcBaseConfirm();
+      const order = kxOrder();
+      if (!order) throw new Error("Pesanan tidak ditemukan.");
+      const after = order.payment_timing === "after";
+      if (after && order.kitchen_status === "pending") throw new Error("Tunggu dapur selesai dulu.");
+      const due = kxDue(), discount = kxDiscount();
+      const cash = Number(kxEl("bcCash").value), qris = due - cash;
+      if (!(cash > 0 && qris > 0)) throw new Error("Tunai harus lebih dari 0 dan kurang dari total.");
+
+      const main = cash >= qris ? "cash" : "qris";
+      const other = main === "cash" ? "qris" : "cash";
+      const moved = main === "cash" ? qris : cash;
+      const update = { status: "completed", payment_method: main, cash_received: main === "cash" ? due : null, change_amount: 0,
+        paid_at: new Date().toISOString(), total: due, discount_amount: discount.amount, discount_name: discount.name, payments: null };
+      if (after) Object.assign(update, { handover_status: "handed_over", handed_over_at: update.paid_at });
+      const rows = await patchOrders(new URLSearchParams({ id: `eq.${order.id}`, status: "eq.active" }), update);
+      if (!rows?.length) throw new Error("Pembayaran tidak tersimpan.");
+      kxEl("paymentModal").hidden = true;
+      resetPaymentKeyboardState();
+      paymentOrderId = null;
+
+      const row = (kind, method) => ({ business_date: todayKey, kind, payment_method: method, amount: moved,
+        description: `${PS_TAG}Bayar campur ${orderNumber(order.id)}`, employee_name: "Sistem" });
+      try {
+        await supabaseRequest("cash_movements", { method: "POST", body: JSON.stringify([row("expense", main), row("other_income", other)]) });
+      } catch (error) {
+        throw new Error(`Pesanan sudah lunas, tapi catat manual: ${methodName(main)} -${rupiah(moved)}, ${methodName(other)} +${rupiah(moved)}. ${error.message}`);
+      } finally {
+        await loadOrders();
+        await loadFinance();
+      }
+      showToast(`Tunai ${rupiah(cash)} + QRIS ${rupiah(qris)} tersimpan.`);
+    };
+
+    /* Pesanan dihapus = penyesuaiannya ikut dihapus */
+    async function bcCleanup(id) {
+      if ([...activeOrders, ...paidOrders].some(order => String(order.id) === String(id))) return;
+      const query = new URLSearchParams({ description: `like.${PS_TAG}Bayar campur ${orderNumber(id)}*` });
+      const found = await supabaseRequest(`cash_movements?${query}`);
+      if (!found.length) return;
+      const removed = await supabaseRequest(`cash_movements?${query}`, { method: "DELETE", headers: { Prefer: "return=representation" } });
+      if (removed.length < found.length) showToast("Penyesuaian belum terhapus. Cek izin delete di Supabase.");
+      await loadFinance();
+    }
+    const bcBaseDeleteActive = deleteActiveOrder;
+    deleteActiveOrder = async function (id) { await bcBaseDeleteActive(id); await bcCleanup(id); };
+    const bcBaseDeleteHistory = deleteHistoryOrder;
+    deleteHistoryOrder = async function (id) { await bcBaseDeleteHistory(id); await bcCleanup(id); };
+
     (async function initialize() {
       try {
         await reloadData();
