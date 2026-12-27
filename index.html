@@ -4203,7 +4203,7 @@
         const now = mtReportDate();
         const totals = financeTotals();
         const revenue = totals.cash + totals.qris;
-        const expenses = todayMovements.filter(row => row.kind === "expense");
+        const expenses = todayMovements.filter(row => row.kind === "expense" && !psIsAdj(row));
         const profit = revenue - totals.expenses;
         const closing = openingBalance + totals.cash + totals.cashIncome - totals.cashExpenses;
         const pages = [];
@@ -4277,6 +4277,12 @@
           .forEach(item => row(`${item.description}${item.employee_name ? ` (${item.employee_name})` : ""}`, item.amount));
         else row("Tidak ada biaya hari ini", 0);
         row("TOTAL BIAYA", totals.expenses, true);
+        y += 12;
+        section("C. PENYESUAIAN SALDO");
+        const adjustments = psSorted().filter(item => item.kind === "other_income" || psIsAdj(item));
+        if (adjustments.length) adjustments.forEach(item => row(`${psName(item)} (${methodName(item.payment_method)})`, psSigned(item)));
+        else row("Tidak ada penyesuaian", 0);
+        row("SALDO AKHIR QRIS", totals.qris + psSorted().filter(item => item.payment_method === "qris").reduce((sum, item) => sum + psSigned(item), 0), true);
         y += 16;
         need(190);
         p.box(60, y, 1120, 72, MT.yellow, 12);
@@ -7548,6 +7554,123 @@
     });
     document.addEventListener("keydown", event => {
       if (event.key === "Escape") km.open = false;
+    });
+
+    /* ===== PENYESUAIAN SALDO TUNAI & QRIS ===== */
+    const PS_TAG = "[PENYESUAIAN] ";
+    const psIsAdj = row => String(row.description).startsWith(PS_TAG);
+    const psName = row => String(row.description).replace(PS_TAG, "");
+    const psSigned = row => (row.kind === "other_income" ? 1 : -1) * Number(row.amount);
+    const psSign = value => `${value < 0 ? "−" : "+"}${rupiah(Math.abs(value))}`;
+    const psEl = id => document.getElementById(id);
+    const psSorted = () => [...todayMovements].sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+
+    document.querySelector("#movementForm .form-field").insertAdjacentHTML("beforebegin", `
+      <div class="form-field"><label class="field-label" for="psType">Jenis</label>
+        <select class="select-field" id="psType" style="max-width:none">
+          <option value="expense">Pengeluaran (masuk biaya)</option>
+          <option value="plus">➕ Penyesuaian TAMBAH saldo</option>
+          <option value="minus">➖ Penyesuaian KURANG saldo</option>
+        </select></div>
+      <div class="form-field"><label class="field-label" for="psMethod">Saldo yang diubah</label>
+        <select class="select-field" id="psMethod" style="max-width:none">
+          <option value="cash">Tunai</option>
+          <option value="qris">QRIS</option>
+        </select></div>`);
+    document.querySelector("#cashEntryModal .modal-head p").textContent = "Catat pengeluaran atau penyesuaian saldo Tunai / QRIS.";
+    document.querySelector(".daily-money-group small").textContent = "pengeluaran tunai & QRIS";
+    document.querySelector(".daily-closing-balances").insertAdjacentHTML("beforebegin",
+      `<div class="daily-money-group"><span class="daily-group-title">PENYESUAIAN SALDO</span><div id="psLines" class="daily-expense-lines"></div></div>`);
+
+    /* Penyesuaian tidak dihitung sebagai biaya */
+    const psBaseTotals = financeTotals;
+    financeTotals = function () {
+      const totals = psBaseTotals();
+      totals.expenses = todayMovements.filter(row => row.kind === "expense" && !psIsAdj(row))
+        .reduce((sum, row) => sum + Number(row.amount), 0);
+      return totals;
+    };
+
+    const psBaseReports = renderReports;
+    renderReports = function () {
+      psBaseReports();
+      const line = (row, value) => `<div class="daily-expense-row"><span>${escapeHtml(psName(row))}<small>${escapeHtml(row.employee_name || "-")} · ${methodName(row.payment_method)}</small></span><strong>${value}</strong></div>`;
+      const expenses = psSorted().filter(row => row.kind === "expense" && !psIsAdj(row));
+      const adjustments = psSorted().filter(row => row.kind === "other_income" || psIsAdj(row));
+      psEl("reportExpenseLines").innerHTML = expenses.map(row => line(row, rupiah(row.amount))).join("")
+        || '<div class="daily-no-expenses">Belum ada biaya yang dicatat.</div>';
+      psEl("psLines").innerHTML = adjustments.map(row => line(row, psSign(psSigned(row)))).join("")
+        || '<div class="daily-no-expenses">Tidak ada penyesuaian.</div>';
+    };
+
+    renderCashbook = function (totals = financeTotals()) {
+      const canEdit = reportKey === todayKey;
+      const tr = (label, detail, amount, balance, out = false, id = null) => `<tr>
+        <td>${escapeHtml(label)}<small>${escapeHtml(detail)}</small>${id && canEdit ? `<button type="button" class="text-link-button" data-edit-cash="${id}">✎ Edit</button>` : ""}</td>
+        <td class="cashbook-amount ${out ? "cashbook-amount--out" : ""}">${amount}</td>
+        <td class="cashbook-balance">${rupiah(balance)}</td></tr>`;
+      const book = (method, title, balance, rows) => {
+        psSorted().filter(row => row.payment_method === method).forEach(row => {
+          const value = psSigned(row);
+          balance += value;
+          const detail = `${mtTime(new Date(row.created_at))} · ${row.employee_name || "-"}${psIsAdj(row) ? " · Penyesuaian" : ""}`;
+          rows += tr(psName(row), detail, psSign(value), balance, value < 0, row.id);
+        });
+        const html = `<table class="cashbook-table"><thead><tr><th>${title}</th><th>NOMINAL</th><th>SALDO</th></tr></thead><tbody>${rows}</tbody></table>`;
+        return { html, balance };
+      };
+
+      const cashStart = openingBalance + totals.cash;
+      const cash = book("cash", "KAS TUNAI", cashStart,
+        tr("Saldo awal kasir", "Modal tunai awal hari", "—", openingBalance) +
+        tr("Penjualan tunai", "Pembayaran pesanan", psSign(totals.cash), cashStart));
+      const qris = book("qris", "SALDO QRIS", totals.qris,
+        tr("Penjualan QRIS", "Pembayaran pesanan", psSign(totals.qris), totals.qris));
+
+      psEl("cashbookTable").innerHTML = `${cash.html}<div style="height:18px"></div>${qris.html}
+        <div class="cashbook-closing"><span>SALDO AKHIR QRIS</span><strong>${rupiah(qris.balance)}</strong></div>`;
+      psEl("cashbookClosing").textContent = rupiah(cash.balance);
+    };
+
+    saveMovement = async function (event) {
+      event.preventDefault();
+      if (reportKey !== todayKey || localDateKey(new Date()) !== todayKey) throw new Error("Catatan hari lalu terkunci.");
+      const type = psEl("psType").value;
+      const description = psEl("movementDescription").value.replace(PS_TAG, "").trim();
+      const employeeName = psEl("movementEmployee").value.trim();
+      const amount = Number(psEl("movementAmount").value);
+      if (!description || !employeeName || !(amount > 0)) throw new Error("Lengkapi keterangan, nama, dan nominal.");
+      const data = {
+        kind: type === "plus" ? "other_income" : "expense",
+        payment_method: psEl("psMethod").value,
+        amount: Math.round(amount),
+        description: `${type === "expense" ? "" : PS_TAG}${description}${mtEditId ? ` (diedit ${mtTime(new Date())})` : ""}`,
+        employee_name: employeeName
+      };
+      const path = mtEditId ? `cash_movements?id=eq.${mtEditId}&business_date=eq.${todayKey}` : "cash_movements";
+      const rows = await supabaseRequest(path, {
+        method: mtEditId ? "PATCH" : "POST",
+        headers: { Prefer: "return=representation" },
+        body: JSON.stringify(mtEditId ? data : { business_date: todayKey, ...data })
+      });
+      if (!rows || !rows.length) throw new Error("Catatan ditolak database.");
+      mtEditId = null;
+      psEl("cashEntryModal").hidden = true;
+      await loadFinance();
+      showToast("Buku kas tersimpan.");
+    };
+
+    psEl("openCashEntryForm").addEventListener("click", () => {
+      mtCashTitle.textContent = "Tambah Baris Buku Kas";
+    });
+    psEl("cashbookTable").addEventListener("click", event => {
+      const button = event.target.closest("[data-edit-cash]");
+      const row = button && todayMovements.find(item => String(item.id) === button.dataset.editCash);
+      if (!row) return;
+      mtCashTitle.textContent = "Edit Baris Buku Kas";
+      psEl("psType").value = row.kind === "other_income" ? "plus" : psIsAdj(row) ? "minus" : "expense";
+      psEl("psMethod").value = row.payment_method;
+      psEl("movementDescription").value = psName(row).replace(/ \(diedit [\d.:]+\)$/, "");
     });
 
     (async function initialize() {
